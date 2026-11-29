@@ -7,8 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>우리 아기의 오늘 루틴</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=x9ekuwx2u6&submodules=geocoder"></script>
 <link rel="preload" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{
@@ -370,7 +369,7 @@ details.set[open] summary::after{content:"－"}
   color:var(--ink);background:var(--soft);
 }
 .regbar{display:flex;flex-direction:column;gap:8px}
-.regform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.regform{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
 .regchips{display:flex;gap:5px;flex-wrap:wrap}
 .regchip{
   border:1.5px solid var(--line);background:var(--bg);border-radius:999px;
@@ -989,8 +988,9 @@ details.set[open] summary::after{content:"－"}
       <div class="regbar">
         <h2 id="regH">📍 우리 동네 나들이 · 행사</h2>
         <form class="regform" id="regionForm">
-          <input class="field" id="regionIn" placeholder="동네 입력 (예: 화성 동탄, 수원 광교)" maxlength="24" value="화성 동탄">
-          <button type="submit" class="btn pri sm">동네 적용</button>
+          <input class="field" id="regionIn" placeholder="동네·주소 입력 (예: 화성 동탄, 동탄역)" maxlength="40" value="화성 동탄">
+          <button type="button" class="btn sm" id="useMyLocBtn" title="현재 GPS 위치로 동네 설정">📍 내 위치</button>
+          <button type="submit" class="btn pri sm">적용</button>
         </form>
         <div class="regchips" id="regionChips">
           <button type="button" class="regchip" data-reg="화성 동탄" aria-pressed="true">화성 동탄</button>
@@ -4464,10 +4464,21 @@ details.set[open] summary::after{content:"－"}
     '서울 잠실': [37.5133, 127.1001]
   };
   const LOCAL_CAFES_KEY = 'kid_routine_local_cafes_v1';
-  let activeRegion = '화성 동탄';
+  const SAVED_REGION_KEY = 'kid_routine_region_v1';
+  let activeRegion = (() => { try { return localStorage.getItem(SAVED_REGION_KEY) || '화성 동탄'; } catch (e) { return '화성 동탄'; } })();
+  let activeCenter = REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
   let cafeMapInst = null;
-  let cafeMarkersLayer = null;
+  let naverMarkers = [];
+  let naverInfoWin = null;
+  let myLocMarker = null;
   let communityCafes = [];
+
+  window.navermap_authFailure = function() {
+    const el = document.getElementById('cafeMap');
+    if (el) {
+      el.innerHTML = '<div style="height:100%;display:grid;place-items:center;padding:16px;text-align:center;font-size:12.5px;color:var(--muted)">네이버 지도는 등록된 도메인(jjsuri.github.io)에서 정상 표시돼요.</div>';
+    }
+  };
 
   function maskUserLabel() {
     if (!sbUser) return '게스트';
@@ -4489,39 +4500,92 @@ details.set[open] summary::after{content:"－"}
 
   function initOrRefreshCafeMap() {
     const el = document.getElementById('cafeMap');
-    if (!el || typeof window.L === 'undefined') return;
-    const center = REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
+    if (!el) return;
+    if (!window.naver || !window.naver.maps) {
+      el.innerHTML = '<div style="height:100%;display:grid;place-items:center;padding:16px;text-align:center;font-size:12.5px;color:var(--muted)">네이버 지도를 불러오는 중이에요… (jjsuri.github.io에서 표시)</div>';
+      return;
+    }
+    const center = new window.naver.maps.LatLng(activeCenter[0], activeCenter[1]);
     if (!cafeMapInst) {
-      cafeMapInst = window.L.map(el, { zoomControl: true }).setView(center, 13);
-      window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri',
-        maxZoom: 18
-      }).addTo(cafeMapInst);
-      cafeMarkersLayer = window.L.layerGroup().addTo(cafeMapInst);
+      cafeMapInst = new window.naver.maps.Map(el, {
+        center,
+        zoom: 14,
+        zoomControl: true,
+        zoomControlOptions: { position: window.naver.maps.Position.TOP_RIGHT }
+      });
+      naverInfoWin = new window.naver.maps.InfoWindow({ borderWidth: 1, borderColor: '#D8E0DC', backgroundColor: '#FFFFFF' });
     } else {
-      cafeMapInst.invalidateSize();
+      window.naver.maps.Event.trigger(cafeMapInst, 'resize');
+      cafeMapInst.setCenter(center);
     }
     renderCafeMarkers();
   }
 
   function renderCafeMarkers() {
-    if (!cafeMapInst || !cafeMarkersLayer) return;
-    cafeMarkersLayer.clearLayers();
-    const bounds = [];
+    if (!cafeMapInst || !window.naver || !window.naver.maps) return;
+    naverMarkers.forEach(m => m.setMap(null));
+    naverMarkers = [];
+    const bounds = new window.naver.maps.LatLngBounds();
+    let hasPin = false;
     communityCafes.forEach(c => {
       const lat = Number(c.lat), lng = Number(c.lng);
       if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
-      const m = window.L.marker([lat, lng]).addTo(cafeMarkersLayer);
+      const pos = new window.naver.maps.LatLng(lat, lng);
+      const m = new window.naver.maps.Marker({ position: pos, map: cafeMapInst, title: c.name });
       const fac = `🪑${c.highchair || '?'} · 🤱${c.nursing_room || '?'} · 🧷${c.changing_table || '?'}`;
-      m.bindPopup(`<b>${esc(c.name)}</b><br>${fac}${c.note ? '<br>' + esc(c.note) : ''}`);
-      bounds.push([lat, lng]);
+      window.naver.maps.Event.addListener(m, 'click', () => {
+        naverInfoWin.setContent(`<div style="padding:8px 10px;font-size:12.5px;line-height:1.45;color:#1E2830"><b>☕ ${esc(c.name)}</b><br>${fac}${c.note ? '<br><span style="color:#5D6C75">' + esc(c.note) + '</span>' : ''}</div>`);
+        naverInfoWin.open(cafeMapInst, m);
+      });
+      naverMarkers.push(m);
+      bounds.extend(pos);
+      hasPin = true;
     });
-    if (bounds.length) {
-      try { cafeMapInst.fitBounds(bounds, { padding: [26, 26], maxZoom: 15 }); } catch (e) {}
+    if (hasPin && naverMarkers.length > 1) {
+      try { cafeMapInst.fitBounds(bounds, { top: 30, right: 30, bottom: 30, left: 30 }); } catch (e) {}
+    } else if (hasPin) {
+      cafeMapInst.setCenter(naverMarkers[0].getPosition());
     } else {
-      const center = REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
-      cafeMapInst.setView(center, 13);
+      cafeMapInst.setCenter(new window.naver.maps.LatLng(activeCenter[0], activeCenter[1]));
     }
+  }
+
+  function geocodeAddress(query) {
+    return new Promise(resolve => {
+      if (!query || !window.naver || !window.naver.maps || !window.naver.maps.Service || !window.naver.maps.Service.geocode) {
+        resolve(null);
+        return;
+      }
+      window.naver.maps.Service.geocode({ query }, (status, res) => {
+        if (status !== window.naver.maps.Service.Status.OK) { resolve(null); return; }
+        const item = res && res.v2 && res.v2.addresses && res.v2.addresses[0];
+        if (!item) { resolve(null); return; }
+        resolve({ lat: Number(item.y), lng: Number(item.x), road: item.roadAddress || item.jibunAddress || '' });
+      });
+    });
+  }
+
+  function reverseGeocodeCoords(lat, lng) {
+    return new Promise(resolve => {
+      if (!window.naver || !window.naver.maps || !window.naver.maps.Service || !window.naver.maps.Service.reverseGeocode) {
+        resolve(null);
+        return;
+      }
+      window.naver.maps.Service.reverseGeocode({
+        coords: new window.naver.maps.LatLng(lat, lng),
+        orders: 'admcode,legalcode'
+      }, (status, res) => {
+        if (status !== window.naver.maps.Service.Status.OK) { resolve(null); return; }
+        const r = res && res.v2 && res.v2.results && res.v2.results[0];
+        const reg = r && r.region;
+        if (!reg) { resolve(null); return; }
+        const a2 = (reg.area2 && reg.area2.name) || '';
+        const a3 = (reg.area3 && reg.area3.name) || '';
+        const shortA2 = a2.replace(/(시|군|구)$/, '');
+        const label = [shortA2, a3].filter(Boolean).join(' ').trim();
+        resolve(label || a2 || null);
+      });
+    });
   }
 
   function loadLocalCafesFallback() {
@@ -4668,21 +4732,66 @@ details.set[open] summary::after{content:"－"}
     return JSON.parse(m[0]);
   }
 
-  function setRegion(reg) {
+  async function setRegion(reg, customCoords) {
     const clean = (reg || '').trim();
     if (!clean) return;
     activeRegion = clean;
+    try { localStorage.setItem(SAVED_REGION_KEY, activeRegion); } catch (e) {}
     document.getElementById('regionIn').value = activeRegion;
     document.querySelectorAll('#regionChips [data-reg]').forEach(b => {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-reg') === activeRegion));
     });
+    if (customCoords) {
+      activeCenter = customCoords;
+    } else if (REGION_CENTERS[activeRegion]) {
+      activeCenter = REGION_CENTERS[activeRegion];
+    } else {
+      const geo = await geocodeAddress(activeRegion);
+      if (geo && geo.lat && geo.lng) activeCenter = [geo.lat, geo.lng];
+    }
+    if (cafeMapInst && window.naver && window.naver.maps) {
+      cafeMapInst.setCenter(new window.naver.maps.LatLng(activeCenter[0], activeCenter[1]));
+    }
     loadCommunityCafes();
   }
 
-  document.getElementById('regionForm').addEventListener('submit', e => {
+  document.getElementById('regionForm').addEventListener('submit', async e => {
     e.preventDefault();
-    setRegion(document.getElementById('regionIn').value);
-    showToast(`동네를 "${activeRegion}"으로 바꿨어요`);
+    await setRegion(document.getElementById('regionIn').value);
+    showToast(`동네를 "${activeRegion}"으로 이동했어요`);
+  });
+
+  document.getElementById('useMyLocBtn').addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      showToast('이 브라우저에서는 위치 기능을 지원하지 않아요');
+      return;
+    }
+    const btn = document.getElementById('useMyLocBtn');
+    btn.disabled = true; btn.textContent = '확인 중…';
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      activeCenter = [lat, lng];
+      const detected = await reverseGeocodeCoords(lat, lng);
+      const nextReg = detected || activeRegion;
+      await setRegion(nextReg, [lat, lng]);
+      if (cafeMapInst && window.naver && window.naver.maps) {
+        if (myLocMarker) myLocMarker.setMap(null);
+        myLocMarker = new window.naver.maps.Marker({
+          position: new window.naver.maps.LatLng(lat, lng),
+          map: cafeMapInst,
+          icon: {
+            content: '<div style="width:14px;height:14px;border-radius:50%;background:#2A70CA;border:3px solid #fff;box-shadow:0 0 8px rgba(42,112,202,.6)"></div>',
+            anchor: new window.naver.maps.Point(7, 7)
+          }
+        });
+      }
+      btn.disabled = false; btn.textContent = '📍 내 위치';
+      showToast(detected ? `현재 위치 "${detected}"으로 설정했어요!` : '현재 위치로 지도를 이동했어요!');
+    }, () => {
+      btn.disabled = false; btn.textContent = '📍 내 위치';
+      showToast('위치 권한을 허용해 주시면 현재 동네를 자동으로 잡아요');
+    }, { enableHighAccuracy: true, timeout: 10000 });
   });
   document.getElementById('regionChips').addEventListener('click', e => {
     const btn = e.target.closest('[data-reg]');
@@ -4777,13 +4886,15 @@ details.set[open] summary::after{content:"－"}
     e.preventDefault();
     const name = document.getElementById('cfNameIn').value.trim();
     if (!name) return;
-    const base = REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
+    const addrInput = document.getElementById('cfAddrIn').value.trim();
+    const geo = await geocodeAddress(addrInput || `${activeRegion} ${name}`);
+    const base = activeCenter || REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
     await upsertCommunityCafe({
       region: activeRegion,
       name,
-      address: document.getElementById('cfAddrIn').value.trim(),
-      lat: base[0] + (Math.random() - 0.5) * 0.012,
-      lng: base[1] + (Math.random() - 0.5) * 0.012,
+      address: addrInput || (geo && geo.road) || '',
+      lat: geo ? geo.lat : (base[0] + (Math.random() - 0.5) * 0.008),
+      lng: geo ? geo.lng : (base[1] + (Math.random() - 0.5) * 0.008),
       highchair: document.getElementById('cfChairIn').value,
       nursing_room: document.getElementById('cfNurseIn').value,
       changing_table: document.getElementById('cfDiaperIn').value,
@@ -4805,6 +4916,7 @@ details.set[open] summary::after{content:"－"}
     showToast(`${maskUserLabel()}님 확인으로 업데이트됐어요`);
   });
 
+  document.getElementById('regionIn').value = activeRegion;
   setMainTab('log', false);
 
   captureInviteFromUrl();
