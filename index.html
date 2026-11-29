@@ -172,8 +172,26 @@ details.set[open] summary::after{content:"－"}
 
 /* 이한이 수유 · 이유식 · 침독 원탭 트래커 */
 .sincebar{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
 }
+.sinceline{display:flex;align-items:baseline;justify-content:center;gap:5px;flex-wrap:wrap}
+.sincecard .sval2{
+  font-family:var(--f-disp);font-size:13px;font-weight:800;color:var(--d-self);
+  font-variant-numeric:tabular-nums;
+}
+.ftotsum{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.ftotbig{
+  font-family:var(--f-disp);font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:baseline;gap:4px;flex-wrap:wrap;
+}
+.ftotbig .fbreak{font-size:14.5px;font-weight:800}
+.ftotbig .fm{color:var(--morning)}
+.ftotbig .fs{color:var(--d-self)}
+.fdualbar{height:8px;background:var(--line);border-radius:999px;overflow:hidden;display:flex;gap:1px}
+.fdualbar i{display:block;height:100%;transition:width .25s ease}
+.faddrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
 .sincecard{
   background:var(--card);border:1px solid var(--line);border-radius:14px;
   padding:10px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;
@@ -734,17 +752,12 @@ details.set[open] summary::after{content:"－"}
   <!-- ⏱️ 베이비타임 스타일 실시간 경과 요약 (마지막 분유 · 이유식 · 수면) -->
   <section class="sincebar" id="sinceBar" aria-label="마지막 수유 및 수면 경과">
     <div class="sincecard milk">
-      <span class="slbl">🍼 마지막 분유</span>
-      <span class="sval" id="sinceMilkVal">기록 없음</span>
-      <span class="ssub" id="sinceMilkSub">-</span>
-    </div>
-    <div class="sincecard solid">
-      <span class="slbl">🥣 마지막 이유식</span>
-      <span class="sval" id="sinceSolidVal">기록 없음</span>
-      <span class="ssub" id="sinceSolidSub">-</span>
+      <span class="slbl">마지막 수유 · 이유식</span>
+      <span class="sinceline"><span class="sval" id="sinceMilkVal">기록 없음</span><span class="ssub" id="sinceMilkSub"></span></span>
+      <span class="sinceline"><span class="sval2" id="sinceSolidVal">이유식 없음</span><span class="ssub" id="sinceSolidSub"></span></span>
     </div>
     <div class="sincecard sleep">
-      <span class="slbl">😴 마지막 수면</span>
+      <span class="slbl">마지막 수면</span>
       <span class="sval" id="sinceSleepVal">기록 없음</span>
       <span class="ssub" id="sinceSleepSub">-</span>
     </div>
@@ -802,19 +815,22 @@ details.set[open] summary::after{content:"－"}
       </form>
     </div>
 
-    <div class="feedgrid">
-      <div class="fbox">
-        <div class="ft"><span>하루 수유 총량</span><span id="milkGoalLbl">목표 600ml+</span></div>
-        <div class="fv" id="milkTotal">0<small>ml</small></div>
-        <div class="fbar"><i id="milkBar" style="width:0%;background:var(--d-cog)"></i></div>
-        <div class="fslots" id="milkSlots"></div>
-        <button type="button" class="fquickadd" id="addTodayMilkBtn">+ 오늘 수유 1회 추가</button>
+    <div class="fbox">
+      <div class="ftotsum">
+        <div class="ftotbig">
+          <span id="combinedTotal">0ml</span>
+          <span class="fbreak">(<span class="fm" id="milkTotal">0</span>+<span class="fs" id="solidTotal">0</span>)</span>
+        </div>
+        <span class="eyebrow"><span id="milkGoalLbl">목표 480ml+</span> · <span id="solidGoalLbl">400g+</span></span>
       </div>
-      <div class="fbox">
-        <div class="ft"><span>하루 이유식 총량</span><span id="solidGoalLbl">목표 220g+</span></div>
-        <div class="fv" id="solidTotal">0<small>g</small></div>
-        <div class="fbar"><i id="solidBar" style="width:0%;background:var(--d-lang)"></i></div>
-        <div class="fslots" id="solidSlots"></div>
+      <div class="fdualbar">
+        <i id="milkBar" style="width:0%;background:var(--morning)"></i>
+        <i id="solidBar" style="width:0%;background:var(--d-self)"></i>
+      </div>
+      <div class="fslots" id="milkSlots"></div>
+      <div class="fslots" id="solidSlots"></div>
+      <div class="faddrow">
+        <button type="button" class="fquickadd" id="addTodayMilkBtn">+ 오늘 수유 1회 추가</button>
         <button type="button" class="fquickadd" id="addTodaySolidBtn">+ 오늘 이유식·간식 추가</button>
       </div>
     </div>
@@ -2576,19 +2592,24 @@ details.set[open] summary::after{content:"－"}
     const mGoal = Math.max(0, Number(cfg.milkGoal) || 0);
     const sGoal = Math.max(0, Number(cfg.solidGoal) || 0);
 
-    document.getElementById('milkGoalLbl').textContent = mGoal ? `목표 ${mGoal}ml+` : '자유 기록';
-    document.getElementById('solidGoalLbl').textContent = sGoal ? `목표 ${sGoal}g+` : '자유 기록';
-    document.getElementById('milkTotal').innerHTML = `${mTot}<small>ml</small>`;
-    document.getElementById('solidTotal').innerHTML = `${sTot}<small>g</small>`;
-    document.getElementById('milkBar').style.width = mGoal ? `${Math.min(100, Math.round((mTot / mGoal) * 100))}%` : (mTot ? '100%' : '0%');
-    document.getElementById('solidBar').style.width = sGoal ? `${Math.min(100, Math.round((sTot / sGoal) * 100))}%` : (sTot ? '100%' : '0%');
+    const totalAll = mTot + sTot;
+    const totGoal = Math.max(1, mGoal + sGoal);
+    document.getElementById('combinedTotal').textContent = `${totalAll}ml`;
+    document.getElementById('milkTotal').textContent = `${mTot}`;
+    document.getElementById('solidTotal').textContent = `${sTot}`;
+    document.getElementById('milkGoalLbl').textContent = mGoal ? `분유 ${mGoal}` : '분유 자유';
+    document.getElementById('solidGoalLbl').textContent = sGoal ? `이유식 ${sGoal}` : '이유식 자유';
+    const mPct = Math.min(100, Math.round((mTot / totGoal) * 100));
+    const sPct = Math.min(100 - mPct, Math.round((sTot / totGoal) * 100));
+    document.getElementById('milkBar').style.width = `${mPct}%`;
+    document.getElementById('solidBar').style.width = `${sPct}%`;
 
     const badge = document.getElementById('milkBadge');
-    if (mGoal && mTot >= mGoal) {
-      badge.textContent = `수유 ${mTot}ml 달성 ✓`;
+    if ((mGoal + sGoal) > 0 && totalAll >= (mGoal + sGoal)) {
+      badge.textContent = `합산 ${totalAll}ml 달성 ✓`;
       badge.className = 'goalbadge ok';
     } else {
-      badge.textContent = mGoal ? `수유 ${mTot} / ${mGoal}ml` : `수유 ${mTot}ml`;
+      badge.textContent = `합산 ${totalAll}ml (${mTot}+${sTot})`;
       badge.className = 'goalbadge';
     }
 
@@ -2612,7 +2633,7 @@ details.set[open] summary::after{content:"－"}
       return `
         <div class="fslot">
           <div class="fmeta">
-            <span>${esc(sl.label)}</span>
+            <span>${sl.type === 'milk' ? '🍼' : '🥣'} ${esc(sl.label)}</span>
             <input type="time" class="ftimein" value="${esc(tStr)}" data-ftime="${sl.id}" aria-label="${esc(sl.label)} 기록 시각">
           </div>
           <span class="fstep">
@@ -3145,8 +3166,8 @@ details.set[open] summary::after{content:"－"}
     const mSubEl = document.getElementById('sinceMilkSub');
     if (lastMilk) {
       const mins = Math.max(0, Math.floor((nowMs - lastMilk.ts) / 60000));
-      mValEl.textContent = fmtElapsedKo(mins);
-      mSubEl.textContent = `${lastMilk.tStr} · ${lastMilk.amt}ml`;
+      mValEl.textContent = `🍼 ${fmtElapsedKo(mins)}`;
+      mSubEl.textContent = `${lastMilk.tStr}`;
     } else {
       mValEl.textContent = '기록 없음';
       mSubEl.textContent = '-';
@@ -3156,8 +3177,8 @@ details.set[open] summary::after{content:"－"}
     const sSubEl = document.getElementById('sinceSolidSub');
     if (lastSolid) {
       const mins = Math.max(0, Math.floor((nowMs - lastSolid.ts) / 60000));
-      sValEl.textContent = fmtElapsedKo(mins);
-      sSubEl.textContent = `${lastSolid.tStr} · ${lastSolid.amt}g`;
+      sValEl.textContent = `🥣 ${fmtElapsedKo(mins)}`;
+      sSubEl.textContent = `${lastSolid.tStr}`;
     } else {
       sValEl.textContent = '기록 없음';
       sSubEl.textContent = '-';
