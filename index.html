@@ -175,7 +175,7 @@ details.set[open] summary::after{content:"－"}
   background:var(--card);border:1.5px solid color-mix(in srgb,var(--d-emo) 32%,var(--line));
   border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;box-shadow:var(--shadow);
 }
-.aiform{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.aiform{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center}
 .aiform input{min-height:38px;padding:6px 10px;font-size:13.5px}
 .aiform .micbtn{
   width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);
@@ -273,6 +273,33 @@ details.set[open] summary::after{content:"－"}
 .delaynote b{color:var(--ink)}
 
 /* 독서기록 */
+.sleepcard{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);
+}
+.sleephead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sleephead h2{font-size:15.5px;display:flex;align-items:center;gap:6px}
+.sleeplist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.srow{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:13px;
+}
+.srow .sleft{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+.srow .skind{
+  font-size:11px;font-weight:800;border-radius:7px;padding:2px 7px;white-space:nowrap;
+}
+.srow .skind.nap{background:color-mix(in srgb,var(--morning) 18%,transparent);color:var(--ink)}
+.srow .skind.night{background:color-mix(in srgb,var(--evening) 16%,transparent);color:var(--evening)}
+.srow .stime{font-variant-numeric:tabular-nums;font-weight:700}
+.srow .sdur{font-size:12px;color:var(--muted);font-weight:600}
+.srow .sacts{display:inline-flex;align-items:center;gap:4px;flex:none}
+.sleepform{
+  display:grid;grid-template-columns:82px minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center;
+}
+.sleepform select,.sleepform input{min-height:36px;padding:4px 7px;font-size:13px}
+@media (max-width:420px){
+  .sleepform{grid-template-columns:1fr 1fr}
+}
 .readtop{
   background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;
   display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);
@@ -676,6 +703,7 @@ details.set[open] summary::after{content:"－"}
   <section class="aibar" aria-label="AI 한 줄 기록">
     <form class="aiform" id="aiForm">
       <input class="field" id="aiInput" placeholder="✨ 말로 기록: 첫수 220, 1차 이유식 120, 바세린, 목욕" maxlength="160" autocomplete="off">
+      <button type="button" class="micbtn" id="aiPasteBtn" title="복사한 내용 바로 반영" aria-label="클립보드 붙여넣기 반영">📋</button>
       <button type="button" class="micbtn" id="aiMicBtn" title="음성으로 말하기" aria-label="음성으로 말하기">🎙️</button>
       <button type="submit" class="btn pri sm" id="aiSendBtn">반영</button>
     </form>
@@ -751,6 +779,24 @@ details.set[open] summary::after{content:"－"}
       ① 낮 분유를 아예 빼지 말고 <b>120~150ml만 가볍게</b> 먹여 하루 총량(600ml+)을 지켜주세요.<br>
       ② 마지막 낮잠 3은 16:15 전 안 자면 생략하고, <b>2차 이유식을 16:30~17:00</b>로 맞춘 뒤 <b>18:30~19:00 막수(220~240ml)</b>로 연결해요.
     </div>
+  </section>
+
+  <!-- 😴 낮잠 · 밤잠 패턴 기록 -->
+  <section class="sleepcard" id="sleepCard" aria-labelledby="sleepH">
+    <div class="sleephead">
+      <h2 id="sleepH">😴 오늘 낮잠 · 밤잠 기록</h2>
+      <span class="goalbadge" id="sleepSummaryBadge">낮잠 0분</span>
+    </div>
+    <ul class="sleeplist" id="sleepList"></ul>
+    <form class="sleepform" id="sleepForm">
+      <select class="field" id="sleepKindIn" aria-label="수면 종류">
+        <option value="nap">☀️ 낮잠</option>
+        <option value="night">🌙 밤잠</option>
+      </select>
+      <input class="field" type="time" id="sleepStartIn" required aria-label="잠든 시각">
+      <input class="field" type="time" id="sleepEndIn" aria-label="깬 시각 (자는 중이면 비움)">
+      <button type="submit" class="btn pri sm">+ 기록</button>
+    </form>
   </section>
 
   <!-- 독서기록 -->
@@ -1637,6 +1683,7 @@ details.set[open] summary::after{content:"－"}
       },
       stamps: {},
       feeds: {},
+      sleeps: {},
       books: {},
       milestones: {},
       milestoneItems: JSON.parse(JSON.stringify(DEFAULT_MILESTONES))
@@ -1651,6 +1698,7 @@ details.set[open] summary::after{content:"－"}
     merged.feedConfig = Object.assign(base.feedConfig, (raw && raw.feedConfig) || {});
     if (!merged.stamps) merged.stamps = {};
     if (!merged.feeds) merged.feeds = {};
+    if (!merged.sleeps) merged.sleeps = {};
     if (!merged.books) merged.books = {};
     if (!merged.milestones) merged.milestones = {};
     if (!merged.customLib) merged.customLib = {};
@@ -1776,6 +1824,7 @@ details.set[open] summary::after{content:"－"}
     }
     if (op.op === 'set_stamp') return `${dt}"${op.query}" 도장 ${op.done === false ? '취소' : '찍기'}`;
     if (op.op === 'add_book') return `${dt}📚 독서기록 추가: ${op.title}`;
+    if (op.op === 'add_sleep') return `${dt}😴 ${op.label || (op.kind === 'night' ? '밤잠' : '낮잠')} ${op.start || ''}${op.end ? ' ~ ' + op.end : ' ~'}`;
     if (op.op === 'add_milestone') return `${dt}🗓️ 일정 추가: ${op.title} (${op.date || ''})`;
     if (op.op === 'remove_routine') return `루틴에서 "${op.query}" 빼기`;
     if (op.op === 'set_times') return `시작 시각 변경 (오전 ${op.am || '-'} / 오후 ${op.pm || '-'})`;
@@ -1825,6 +1874,16 @@ details.set[open] summary::after{content:"－"}
             }
           });
         });
+      } else if (op.op === 'add_sleep' && op.start) {
+        const arr = getDaySleeps(dk);
+        arr.push({
+          id: 'sl_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+          kind: op.kind === 'night' ? 'night' : 'nap',
+          label: String(op.label || '').trim(),
+          start: op.start,
+          end: op.end || ''
+        });
+        applied.push(`${op.label || (op.kind === 'night' ? '밤잠' : '낮잠')} ${op.start}`);
       } else if (op.op === 'add_book' && op.title) {
         if (!kid.books[dk]) kid.books[dk] = [];
         kid.books[dk].push({ id: 'b_' + Date.now() + Math.floor(Math.random() * 99), title: String(op.title).trim(), memo: String(op.memo || '').trim() });
@@ -1920,6 +1979,17 @@ details.set[open] summary::after{content:"－"}
         else ops.push({ op: 'set_stamp', query: norm, done: !isCancel, date: targetDate });
       }
     });
+
+    // 3.5) 낮잠·밤잠 시각 인식 (예: 낮잠 07:48~09:08, 밤잠 19:18)
+    const napRe = /(낮잠\s*\d?)\s*(\d{1,2}:\d{2})(?:\s*[~-]\s*(\d{1,2}:\d{2}))?/g;
+    let nm;
+    while ((nm = napRe.exec(t)) !== null) {
+      ops.push({ op: 'add_sleep', kind: 'nap', label: nm[1].trim(), start: nm[2].padStart(5, '0'), end: nm[3] ? nm[3].padStart(5, '0') : '', date: targetDate });
+    }
+    const nightM = t.match(/밤잠\s*(\d{1,2}:\d{2})(?:\s*[~-]\s*(\d{1,2}:\d{2}))?/);
+    if (nightM) {
+      ops.push({ op: 'add_sleep', kind: 'night', label: '밤잠', start: nightM[1].padStart(5, '0'), end: nightM[2] ? nightM[2].padStart(5, '0') : '', date: targetDate });
+    }
 
     // 4) 책 기록 인식 (예: 책 달님 안녕 읽었어 / "달님 안녕" 읽었어)
     const bookM = t.match(/(?:책|독서)\s*['\"“]?([^,'\"”\r\n]{2,24})['\"”]?(?:\s*(?:읽|봤|기록))?/);
@@ -2453,6 +2523,83 @@ details.set[open] summary::after{content:"－"}
     `).join('');
   }
 
+  function calcSleepMin(startStr, endStr) {
+    if (!startStr || !endStr) return null;
+    const s = timeToMin(startStr);
+    const e = timeToMin(endStr);
+    let diff = e - s;
+    if (diff < 0) diff += 1440;
+    return diff;
+  }
+  function fmtDurKo(mins) {
+    if (mins === null || mins === undefined) return '자는 중';
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h > 0 && m > 0) return `${h}시간 ${m}분`;
+    if (h > 0) return `${h}시간`;
+    return `${m}분`;
+  }
+  function getDaySleeps(dateKey) {
+    const kid = curChild();
+    if (!kid.sleeps) kid.sleeps = {};
+    if (!Array.isArray(kid.sleeps[dateKey])) kid.sleeps[dateKey] = [];
+    return kid.sleeps[dateKey];
+  }
+  function sumDaySleep(dateKey) {
+    const kid = curChild();
+    const arr = (kid.sleeps && kid.sleeps[dateKey]) || [];
+    let napMin = 0, napCnt = 0, nightMin = 0, nightStart = '';
+    arr.forEach(s => {
+      const dur = calcSleepMin(s.start, s.end);
+      if (s.kind === 'night') {
+        if (dur !== null) nightMin += dur;
+        if (!nightStart && s.start) nightStart = s.start;
+      } else {
+        napCnt++;
+        if (dur !== null) napMin += dur;
+      }
+    });
+    return { napMin, napCnt, nightMin, nightStart, total: arr.length };
+  }
+
+  function renderSleepCard() {
+    const arr = getDaySleeps(viewDate);
+    const sum = sumDaySleep(viewDate);
+    const badge = document.getElementById('sleepSummaryBadge');
+    const napTxt = sum.napCnt ? `낮잠 ${fmtDurKo(sum.napMin)} (${sum.napCnt}회)` : '낮잠 0분';
+    const nightTxt = sum.nightMin ? ` · 밤잠 ${fmtDurKo(sum.nightMin)}` : (sum.nightStart ? ` · 밤잠 ${sum.nightStart}~` : '');
+    badge.textContent = napTxt + nightTxt;
+    badge.className = sum.total ? 'goalbadge ok' : 'goalbadge';
+
+    const ul = document.getElementById('sleepList');
+    if (!arr.length) {
+      ul.innerHTML = `<li class="srow" style="justify-content:center;color:var(--muted)">아직 기록된 수면이 없어요. 잠든 시각만 넣으면 '자는 중'으로 기록돼요.</li>`;
+    } else {
+      const sorted = [...arr].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+      let napIdx = 0;
+      ul.innerHTML = sorted.map(s => {
+        const isNight = s.kind === 'night';
+        if (!isNight) napIdx++;
+        const lbl = s.label || (isNight ? '밤잠' : `낮잠 ${napIdx}`);
+        const dur = calcSleepMin(s.start, s.end);
+        const timeRange = s.end ? `${s.start} ~ ${s.end}` : `${s.start} ~`;
+        return `
+          <li class="srow">
+            <div class="sleft">
+              <span class="skind ${isNight ? 'night' : 'nap'}">${isNight ? '🌙' : '☀️'} ${esc(lbl)}</span>
+              <span class="stime">${esc(timeRange)}</span>
+              <span class="sdur">${fmtDurKo(dur)}</span>
+            </div>
+            <div class="sacts">
+              ${!s.end ? `<button type="button" class="btn sm" data-wakesleep="${s.id}" style="min-height:28px;padding:2px 8px;font-size:11.5px">기상</button>` : ''}
+              <button type="button" class="rdel" data-delsleep="${s.id}" aria-label="삭제">✕</button>
+            </div>
+          </li>
+        `;
+      }).join('');
+    }
+  }
+
   function renderReading() {
     const todayBooks = curChild().books[viewDate] || [];
     let total = 0;
@@ -2773,7 +2920,9 @@ details.set[open] summary::after{content:"－"}
 
     const pd = parseKey(pickedCalDate);
     const { mTot, sTot } = sumDayFeed(pickedCalDate);
-    const feedSummary = (mTot || sTot) ? `<p class="eyebrow">🍼 분유 ${mTot}ml · 🥣 이유식 ${sTot}g 기록됨</p>` : '';
+    const slSum = sumDaySleep(pickedCalDate);
+    const slTxt = slSum.total ? ` · 😴 낮잠 ${fmtDurKo(slSum.napMin)}${slSum.nightStart ? ' / 밤잠 ' + slSum.nightStart : ''}` : '';
+    const feedSummary = (mTot || sTot || slSum.total) ? `<p class="eyebrow">🍼 분유 ${mTot}ml · 🥣 이유식 ${sTot}g${slTxt}</p>` : '';
 
     const amList = currentRoutines().am || [];
     const pmList = currentRoutines().pm || [];
@@ -2810,6 +2959,7 @@ details.set[open] summary::after{content:"－"}
     applyTheme();
     renderHeader();
     renderFeedCard();
+    renderSleepCard();
     renderReading();
     renderWeekend();
     renderTabsAndTimeline();
@@ -3119,6 +3269,48 @@ details.set[open] summary::after{content:"－"}
     const note = document.getElementById('delayNote');
     note.hidden = !note.hidden;
     document.getElementById('toggleDelayBtn').textContent = note.hidden ? '낮잠 밀렸을 때 대처법 ▾' : '대처법 접기 ▴';
+  });
+
+  // 😴 낮잠 · 밤잠 기록 이벤트
+  document.getElementById('sleepForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const kind = document.getElementById('sleepKindIn').value;
+    const start = document.getElementById('sleepStartIn').value;
+    const end = document.getElementById('sleepEndIn').value || '';
+    if (!start) return;
+    const arr = getDaySleeps(viewDate);
+    arr.push({ id: 'sl_' + Date.now(), kind, label: '', start, end });
+    document.getElementById('sleepStartIn').value = '';
+    document.getElementById('sleepEndIn').value = '';
+    saveState();
+    renderSleepCard();
+    renderCalendar();
+    showToast(kind === 'night' ? '밤잠 기록을 저장했어요' : '낮잠 기록을 저장했어요');
+  });
+  document.getElementById('sleepList').addEventListener('click', e => {
+    const wakeBtn = e.target.closest('[data-wakesleep]');
+    if (wakeBtn) {
+      const sid = wakeBtn.getAttribute('data-wakesleep');
+      const arr = getDaySleeps(viewDate);
+      const item = arr.find(x => x.id === sid);
+      if (item) {
+        item.end = nowHHMM();
+        saveState();
+        renderSleepCard();
+        renderCalendar();
+        showToast(`기상 시각(${item.end})을 기록했어요`);
+      }
+      return;
+    }
+    const delBtn = e.target.closest('[data-delsleep]');
+    if (delBtn) {
+      const sid = delBtn.getAttribute('data-delsleep');
+      const kid = curChild();
+      kid.sleeps[viewDate] = getDaySleeps(viewDate).filter(x => x.id !== sid);
+      saveState();
+      renderSleepCard();
+      renderCalendar();
+    }
   });
 
   // 독서기록
@@ -3645,6 +3837,22 @@ details.set[open] summary::after{content:"－"}
     const text = inp.value.trim();
     if (!text) return;
 
+    // 0) ?quick=... 링크나 코드가 그대로 붙여넣어졌으면 즉시 파싱해 반영
+    const qMatch = text.match(/(?:[?&]quick=|^)([A-Za-z0-9_-]{20,})(?:&|$)/);
+    if (qMatch) {
+      try {
+        const parsed = decodeBase64UrlJson(qMatch[1]);
+        if (parsed && Array.isArray(parsed.ops) && parsed.ops.length) {
+          const applied = applyAiOps(parsed.ops);
+          inp.value = '';
+          const msg = `⚡ 원클릭 반영 완료: ${applied.slice(0, 4).join(', ')}`;
+          stEl.textContent = msg;
+          showToast(msg);
+          return;
+        }
+      } catch (err) {}
+    }
+
     btn.disabled = true;
     btn.textContent = '분석 중…';
     let ops = null;
@@ -3697,6 +3905,27 @@ details.set[open] summary::after{content:"－"}
     const msg = `${usedGemini ? '✨ Gemini' : '⚡ 빠른'} 반영: ${applied.slice(0, 4).join(', ')}`;
     stEl.textContent = msg;
     showToast(msg);
+  });
+
+  // 📋 클립보드 붙여넣기 원탭 반영 (주소창 입력 없이 홈 화면 앱에서 바로 반영)
+  document.getElementById('aiPasteBtn').addEventListener('click', async () => {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.readText) {
+        document.getElementById('aiInput').focus();
+        showToast('입력창을 길게 눌러 붙여넣기 후 반영을 눌러주세요');
+        return;
+      }
+      const clip = (await navigator.clipboard.readText() || '').trim();
+      if (!clip) {
+        showToast('복사된 내용이 없어요');
+        return;
+      }
+      document.getElementById('aiInput').value = clip;
+      document.getElementById('aiForm').requestSubmit();
+    } catch (e) {
+      document.getElementById('aiInput').focus();
+      showToast('입력창에 붙여넣고 반영을 눌러주세요');
+    }
   });
 
   // 🎙️ 음성 입력 (Web Speech API)
