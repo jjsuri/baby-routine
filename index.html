@@ -171,6 +171,19 @@ details.set[open] summary::after{content:"－"}
 }
 
 /* 이한이 수유 · 이유식 · 침독 원탭 트래커 */
+.aibar{
+  background:var(--card);border:1.5px solid color-mix(in srgb,var(--d-emo) 32%,var(--line));
+  border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;box-shadow:var(--shadow);
+}
+.aiform{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.aiform input{min-height:38px;padding:6px 10px;font-size:13.5px}
+.aiform .micbtn{
+  width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--bg);font-size:16px;display:grid;place-items:center;padding:0;
+}
+.aiform .micbtn.rec{border-color:var(--stamp);background:color-mix(in srgb,var(--stamp) 14%,var(--card));animation:pulseMic 1s infinite}
+@keyframes pulseMic{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.aihint{font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .feedcard{
   background:var(--card);border:1.5px solid var(--line);border-radius:18px;
   padding:14px;display:flex;flex-direction:column;gap:11px;box-shadow:var(--shadow);
@@ -659,6 +672,19 @@ details.set[open] summary::after{content:"－"}
     </details>
   </header>
 
+  <!-- ✨ AI 한 줄 기록 (Gemini Edge Function + 음성 입력 + 로컬 빠른 인식) -->
+  <section class="aibar" aria-label="AI 한 줄 기록">
+    <form class="aiform" id="aiForm">
+      <input class="field" id="aiInput" placeholder="✨ 말로 기록: 첫수 220, 1차 이유식 120, 바세린, 목욕" maxlength="160" autocomplete="off">
+      <button type="button" class="micbtn" id="aiMicBtn" title="음성으로 말하기" aria-label="음성으로 말하기">🎙️</button>
+      <button type="submit" class="btn pri sm" id="aiSendBtn">반영</button>
+    </form>
+    <div class="aihint">
+      <span id="aiStatusText">✨ 분유·이유식·도장·책·일정을 한 줄로 말하면 바로 기록돼요</span>
+      <button type="button" class="linkbtn" id="openAiKeyBtn" style="font-size:11.5px;padding:2px 4px">🔑 내 AI 키 설정</button>
+    </div>
+  </section>
+
   <!-- 이한이 맞춤: 수유량 · 이유식 · 침독 케어 유연 트래커 -->
   <section class="feedcard" id="feedCard" aria-labelledby="feedH">
     <div class="feedhead">
@@ -947,6 +973,51 @@ details.set[open] summary::after{content:"－"}
         <button type="submit" class="btn pri">기록 저장</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- 개인 Gemini API 키 설정 & 발급 가이드 모달 -->
+<div class="modalbg" id="aiKeyModalBg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aiKeyTitle">
+    <div class="modalhead">
+      <h3 id="aiKeyTitle">🔑 내 Gemini AI 키 설정</h3>
+      <button type="button" class="iconbtn" id="closeAiKeyModal" aria-label="닫기">✕</button>
+    </div>
+    <p class="sub" style="margin:0">개인 무료 Gemini API 키를 넣으면 복잡한 문장도 AI가 자연스럽게 기록·수정해 줘요. 입력한 키는 외부로 전송되지 않고 <b>내 기기 브라우저에만</b> 보관돼요.</p>
+    <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.65;word-break:keep-all">
+      <b>무료 API 키 발급 방법 (1분)</b>
+      <ol style="margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px">
+        <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--d-cog);font-weight:700">Google AI Studio (aistudio.google.com/apikey)</a>에 구글 로그인</li>
+        <li><b>Create API key</b> 버튼을 눌러 무료 키 생성 후 복사</li>
+        <li>아래 칸에 붙여넣고 <b>저장</b> 클릭 (무료 티어 한도 내 0원)</li>
+      </ol>
+    </div>
+    <form id="aiKeyForm" style="display:flex;flex-direction:column;gap:8px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted)">
+        내 Gemini API 키
+        <input class="field" type="password" id="userGeminiKeyIn" placeholder="AIzaSy..." autocomplete="off">
+      </label>
+      <div class="modalbtns">
+        <button type="button" class="btn danger sm" id="clearAiKeyBtn" hidden>키 삭제</button>
+        <button type="button" class="btn" id="cancelAiKeyBtn">닫기</button>
+        <button type="submit" class="btn pri">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Gemini 채팅 원클릭 반영 모달 (?quick=...) -->
+<div class="modalbg" id="quickModalBg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="quickModalTitle">
+    <div class="modalhead">
+      <h3 id="quickModalTitle">✨ Gemini 기록 바로 반영할까요?</h3>
+      <button type="button" class="iconbtn" id="closeQuickModal" aria-label="닫기">✕</button>
+    </div>
+    <ul id="quickPreviewList" style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--ink)"></ul>
+    <div class="modalbtns">
+      <button type="button" class="btn" id="cancelQuickBtn">취소</button>
+      <button type="button" class="btn pri" id="applyQuickBtn">바로 반영</button>
+    </div>
   </div>
 </div>
 
@@ -1637,6 +1708,179 @@ details.set[open] summary::after{content:"－"}
   const DEFAULT_SB_ANON_KEY = 'sb_publishable_bOijY6xfykU0mhJ7ahQcyQ_zbrWl4S2';
   const SB_CFG_KEY = 'kid_routine_sb_cfg_v1';
   const PENDING_INVITE_KEY = 'kid_routine_pending_invite_v1';
+  const PENDING_QUICK_KEY = 'kid_routine_pending_quick_v1';
+  let pendingQuickPayload = null;
+
+  function decodeBase64UrlJson(b64u) {
+    const b64 = b64u.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64u.length + 3) % 4);
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function captureQuickFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get('quick') || '').trim();
+      if (q) {
+        const parsed = decodeBase64UrlJson(q);
+        if (parsed && Array.isArray(parsed.ops) && parsed.ops.length) {
+          localStorage.setItem(PENDING_QUICK_KEY, JSON.stringify(parsed));
+        }
+        if (window.history && window.history.replaceState) {
+          const nextParams = new URLSearchParams(window.location.search);
+          nextParams.delete('quick');
+          const qs = nextParams.toString();
+          window.history.replaceState({}, document.title, window.location.pathname + (qs ? '?' + qs : ''));
+        }
+      }
+    } catch (e) {}
+  }
+
+  function maybeOpenQuickModal() {
+    try {
+      const raw = localStorage.getItem(PENDING_QUICK_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.ops) || !parsed.ops.length) {
+        localStorage.removeItem(PENDING_QUICK_KEY);
+        return;
+      }
+      pendingQuickPayload = parsed;
+      const ul = document.getElementById('quickPreviewList');
+      ul.innerHTML = parsed.ops.map(op => `<li>${esc(describeOp(op))}</li>`).join('');
+      document.getElementById('quickModalBg').hidden = false;
+    } catch (e) {}
+  }
+
+  function describeOp(op) {
+    const dt = op.date && op.date !== viewDate ? `[${op.date}] ` : '';
+    if (op.op === 'set_feed') return `${dt}${op.slot} → ${op.amount}${op.type === 'solid' ? 'g' : 'ml'}`;
+    if (op.op === 'toggle_care') {
+      const ci = CARE_ITEMS.find(c => c.id === op.id);
+      return `${dt}${ci ? ci.label : op.id} ${op.value === false ? '해제' : '체크'}`;
+    }
+    if (op.op === 'set_stamp') return `${dt}"${op.query}" 도장 ${op.done === false ? '취소' : '찍기'}`;
+    if (op.op === 'add_book') return `${dt}📚 독서기록 추가: ${op.title}`;
+    if (op.op === 'add_milestone') return `${dt}🗓️ 일정 추가: ${op.title} (${op.date || ''})`;
+    if (op.op === 'remove_routine') return `루틴에서 "${op.query}" 빼기`;
+    return `${dt}${op.op}`;
+  }
+
+  function applyAiOps(ops) {
+    if (!Array.isArray(ops) || !ops.length) return [];
+    const applied = [];
+    const kid = curChild();
+    ops.forEach(op => {
+      const dk = op.date || viewDate;
+      if (op.op === 'set_feed') {
+        const f = getFeed(dk);
+        const allSlots = getDaySlots(dk);
+        const q = String(op.slot || '').replace(/\s+/g, '');
+        let target = allSlots.find(s => s.label.replace(/\s+/g, '').includes(q) || q.includes(s.label.replace(/\s+/g, '')));
+        if (!target) {
+          const inferredType = op.type || (/이유식|간식|밥|죽/.test(q) ? 'solid' : 'milk');
+          const xid = (inferredType === 'solid' ? 'xs_' : 'xm_') + Date.now() + '_' + Math.floor(Math.random() * 999);
+          target = { id: xid, type: inferredType, label: op.slot || (inferredType === 'solid' ? '추가 이유식' : '추가 수유'), def: Number(op.amount) || 100 };
+          f.extra.push(target);
+        }
+        const amt = Math.max(0, Math.min(400, Number(op.amount) || 0));
+        f.vals[target.id] = amt;
+        if (amt > 0) f.times[target.id] = nowHHMM();
+        else delete f.times[target.id];
+        applied.push(`${target.label} ${amt}${target.type === 'solid' ? 'g' : 'ml'}`);
+      } else if (op.op === 'toggle_care') {
+        const f = getFeed(dk);
+        f.care[op.id] = op.value !== false;
+        const ci = CARE_ITEMS.find(c => c.id === op.id);
+        applied.push(ci ? ci.label : op.id);
+      } else if (op.op === 'set_stamp') {
+        const q = String(op.query || '').replace(/\s+/g, '');
+        ['am', 'pm'].forEach(sec => {
+          (currentRoutines()[sec] || []).forEach(r => {
+            const nm = getItemDef(r.id).name.replace(/\s+/g, '');
+            if (q && (nm.includes(q) || q.includes(nm))) {
+              if (!kid.stamps[dk]) kid.stamps[dk] = { am: {}, pm: {} };
+              if (!kid.stamps[dk][sec]) kid.stamps[dk][sec] = {};
+              if (op.done === false) delete kid.stamps[dk][sec][r.id];
+              else kid.stamps[dk][sec][r.id] = true;
+              applied.push(`${getItemDef(r.id).name} 도장`);
+            }
+          });
+        });
+      } else if (op.op === 'add_book' && op.title) {
+        if (!kid.books[dk]) kid.books[dk] = [];
+        kid.books[dk].push({ id: 'b_' + Date.now() + Math.floor(Math.random() * 99), title: String(op.title).trim(), memo: String(op.memo || '').trim() });
+        applied.push(`책 "${op.title}"`);
+      } else if (op.op === 'add_milestone' && op.title && op.date) {
+        if (!kid.milestoneItems) kid.milestoneItems = [];
+        kid.milestoneItems.push({ id: 'ms_' + Date.now(), date: op.date, title: String(op.title).trim(), note: String(op.note || '').trim() });
+        applied.push(`일정 "${op.title}"`);
+      } else if (op.op === 'remove_routine' && op.query) {
+        const q = String(op.query).replace(/\s+/g, '');
+        ['am', 'pm'].forEach(sec => {
+          const arr = currentRoutines()[sec] || [];
+          const before = arr.length;
+          currentRoutines()[sec] = arr.filter(r => !getItemDef(r.id).name.replace(/\s+/g, '').includes(q));
+          if (currentRoutines()[sec].length < before) applied.push(`"${op.query}" 제외`);
+        });
+      }
+    });
+    if (applied.length) {
+      saveState();
+      renderAll();
+    }
+    return applied;
+  }
+
+  function parseKoreanLocal(text) {
+    const ops = [];
+    const t = text.trim();
+    const targetDate = /어제/.test(t) ? addDays(todayKey(), -1) : viewDate;
+
+    // 1) 수유/이유식 숫자 패턴 추출
+    const feedRules = [
+      { re: /(?:첫수|1차\s*분유|아침\s*분유)\s*(\d{2,3})\s*(?:ml|미리)?/i, slot: '첫수', type: 'milk' },
+      { re: /(?:낮\s*분유|2차\s*분유|오후\s*분유)\s*(\d{2,3})\s*(?:ml|미리)?/i, slot: '낮 분유', type: 'milk' },
+      { re: /(?:막수|3차\s*분유|저녁\s*분유|밤\s*분유)\s*(\d{2,3})\s*(?:ml|미리)?/i, slot: '막수', type: 'milk' },
+      { re: /(?:보충\s*수유|보충\s*분유|보충)\s*(\d{2,3})\s*(?:ml|미리)?/i, slot: '보충수유', type: 'milk' },
+      { re: /(?:1차\s*이유식|오전\s*이유식|아침\s*이유식)\s*(\d{2,3})\s*(?:g|그램|ml)?/i, slot: '1차 이유식', type: 'solid' },
+      { re: /(?:2차\s*이유식|저녁\s*이유식|오후\s*이유식)\s*(\d{2,3})\s*(?:g|그램|ml)?/i, slot: '2차 이유식', type: 'solid' },
+      { re: /(?:3차\s*이유식|점심\s*이유식)\s*(\d{2,3})\s*(?:g|그램|ml)?/i, slot: '점심 이유식', type: 'solid' },
+      { re: /(?:간식)\s*(\d{2,3})\s*(?:g|그램)?/i, slot: '간식', type: 'solid' }
+    ];
+    feedRules.forEach(r => {
+      const m = t.match(r.re);
+      if (m) ops.push({ op: 'set_feed', slot: r.slot, amount: Number(m[1]), type: r.type, date: targetDate });
+    });
+
+    // 2) 케어 칩 인식
+    if (/바세린|코팅/.test(t)) ops.push({ op: 'toggle_care', id: 'vaseline', value: true, date: targetDate });
+    if (/빨대컵|물\s*마|보리차/.test(t)) ops.push({ op: 'toggle_care', id: 'straw', value: true, date: targetDate });
+    if (/미온수|세안/.test(t)) ops.push({ op: 'toggle_care', id: 'warmwash', value: true, date: targetDate });
+    if (/장벽|보습|비판텐|연고/.test(t)) ops.push({ op: 'toggle_care', id: 'sleepbalm', value: true, date: targetDate });
+
+    // 3) 도장 인식
+    const stampKeys = ['낮잠 1', '낮잠 2', '낮잠 3', '낮잠1', '낮잠2', '낮잠3', '목욕', '터미타임', '배밀이', '산책', '밤잠', '1차 이유식', '2차 이유식', '첫수', '막수'];
+    const isCancel = /취소|안\s*했/.test(t);
+    const isRemove = /빼줘|삭제|제외/.test(t);
+    stampKeys.forEach(k => {
+      if (t.includes(k)) {
+        const norm = k.replace(/낮잠(\d)/, '낮잠 $1');
+        if (isRemove) ops.push({ op: 'remove_routine', query: norm });
+        else ops.push({ op: 'set_stamp', query: norm, done: !isCancel, date: targetDate });
+      }
+    });
+
+    // 4) 책 기록 인식 (예: 책 달님 안녕 읽었어 / "달님 안녕" 읽었어)
+    const bookM = t.match(/(?:책|독서)\s*['\"“]?([^,'\"”\r\n]{2,24})['\"”]?(?:\s*(?:읽|봤|기록))?/);
+    if (bookM) {
+      const title = bookM[1].replace(/(?:읽었어|읽음|봤어|기록해줘|기록).*$/, '').trim();
+      if (title.length >= 2) ops.push({ op: 'add_book', title, date: targetDate });
+    }
+    return ops;
+  }
 
   function captureInviteFromUrl() {
     try {
@@ -1779,6 +2023,7 @@ details.set[open] summary::after{content:"－"}
         suppressPush = false;
       }
       document.getElementById('onboardGate').hidden = !!state.setupDone;
+      if (state.setupDone) maybeOpenQuickModal();
       updateSyncPill('🟢 가족 동기화', true);
     } catch (e) {
       updateSyncPill('⚠️ 불러오기 오류', false);
@@ -3272,9 +3517,198 @@ details.set[open] summary::after{content:"－"}
     updateSyncPill('🔒 로그인 필요', false);
   });
 
+  const USER_GEMINI_KEY = 'kid_routine_user_gemini_key_v1';
+  function getUserGeminiKey() {
+    try { return (localStorage.getItem(USER_GEMINI_KEY) || '').trim(); } catch (e) { return ''; }
+  }
+  function updateAiKeyBtn() {
+    const k = getUserGeminiKey();
+    const b = document.getElementById('openAiKeyBtn');
+    if (b) b.textContent = k ? '🔑 내 AI 키 연결됨' : '🔑 내 AI 키 설정';
+  }
+  async function callUserGemini(apiKey, text) {
+    const kid = curChild();
+    const slots = getDaySlots(viewDate).map(s => ({ label: s.label, type: s.type }));
+    const routines = ['am', 'pm'].flatMap(sec => (currentRoutines()[sec] || []).map(r => getItemDef(r.id).name));
+    const prompt = `당신은 한국 육아 루틴 앱 파서입니다.
+오늘 날짜: ${viewDate}, 아기: ${kid.name}
+현재 수유/이유식 슬롯: ${JSON.stringify(slots)}
+현재 타임라인 활동: ${JSON.stringify(routines)}
+사용자 입력: "${text}"
+아래 JSON 스키마로만 응답하세요:
+{"ops":[{"op":"set_feed","slot":"슬롯명","amount":220,"type":"milk|solid","date":"YYYY-MM-DD"},{"op":"toggle_care","id":"vaseline|straw|warmwash|sleepbalm","value":true,"date":"YYYY-MM-DD"},{"op":"set_stamp","query":"활동명 일부","done":true,"date":"YYYY-MM-DD"},{"op":"add_book","title":"책 제목","memo":"메모","date":"YYYY-MM-DD"},{"op":"add_milestone","date":"YYYY-MM-DD","title":"일정명","note":"메모"},{"op":"remove_routine","query":"뺄 활동명"}]}
+"어제"면 하루 전 날짜를 쓰고 해당하는 항목만 ops 배열에 넣으세요.`;
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+        })
+      }
+    );
+    if (!res.ok) throw new Error('Gemini API error');
+    const json = await res.json();
+    const raw = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] ? json.candidates[0].content.parts[0].text : '{"ops":[]}';
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed.ops) ? parsed.ops : [];
+  }
+
+  // 개인 AI 키 모달 이벤트
+  function closeAiKeyModal() { document.getElementById('aiKeyModalBg').hidden = true; }
+  document.getElementById('openAiKeyBtn').addEventListener('click', () => {
+    const k = getUserGeminiKey();
+    document.getElementById('userGeminiKeyIn').value = k;
+    document.getElementById('clearAiKeyBtn').hidden = !k;
+    document.getElementById('aiKeyModalBg').hidden = false;
+  });
+  document.getElementById('closeAiKeyModal').addEventListener('click', closeAiKeyModal);
+  document.getElementById('cancelAiKeyBtn').addEventListener('click', closeAiKeyModal);
+  document.getElementById('aiKeyModalBg').addEventListener('click', e => {
+    if (e.target.id === 'aiKeyModalBg') closeAiKeyModal();
+  });
+  document.getElementById('aiKeyForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const val = document.getElementById('userGeminiKeyIn').value.trim();
+    try {
+      if (val) localStorage.setItem(USER_GEMINI_KEY, val);
+      else localStorage.removeItem(USER_GEMINI_KEY);
+    } catch (err) {}
+    updateAiKeyBtn();
+    closeAiKeyModal();
+    showToast(val ? '내 Gemini API 키를 저장했어요!' : '저장된 키를 지웠어요');
+  });
+  document.getElementById('clearAiKeyBtn').addEventListener('click', () => {
+    try { localStorage.removeItem(USER_GEMINI_KEY); } catch (err) {}
+    updateAiKeyBtn();
+    closeAiKeyModal();
+    showToast('저장된 Gemini API 키를 삭제했어요');
+  });
+  updateAiKeyBtn();
+
+  // ✨ AI 한 줄 기록 (개인 키 → 가족 전용 Edge Function → 무료 로컬 파서 순으로 자동 동작)
+  document.getElementById('aiForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const inp = document.getElementById('aiInput');
+    const btn = document.getElementById('aiSendBtn');
+    const stEl = document.getElementById('aiStatusText');
+    const text = inp.value.trim();
+    if (!text) return;
+
+    btn.disabled = true;
+    btn.textContent = '분석 중…';
+    let ops = null;
+    let usedGemini = false;
+
+    const myKey = getUserGeminiKey();
+    if (myKey) {
+      try {
+        ops = await callUserGemini(myKey, text);
+        if (ops && ops.length) usedGemini = true;
+      } catch (err) {
+        showToast('개인 Gemini 키 호출에 실패해 빠른 인식으로 처리할게요');
+      }
+    }
+
+    if ((!ops || !ops.length) && sbClient && sbUser) {
+      try {
+        const kid = curChild();
+        const { data, error } = await sbClient.functions.invoke('ai-routine', {
+          body: {
+            text,
+            today: viewDate,
+            childName: kid.name,
+            slots: getDaySlots(viewDate).map(s => ({ label: s.label, type: s.type })),
+            routines: ['am', 'pm'].flatMap(sec => (currentRoutines()[sec] || []).map(r => getItemDef(r.id).name))
+          }
+        });
+        if (!error && data && Array.isArray(data.ops) && data.ops.length) {
+          ops = data.ops;
+          usedGemini = true;
+        }
+      } catch (err) { /* fall back to local parser */ }
+    }
+
+    if (!ops || !ops.length) {
+      ops = parseKoreanLocal(text);
+    }
+
+    btn.disabled = false;
+    btn.textContent = '반영';
+
+    if (!ops.length) {
+      stEl.textContent = '예: "첫수 220, 1차 이유식 120, 바세린, 목욕"처럼 입력해 보세요';
+      showToast('인식된 항목이 없어요. 예시처럼 짧게 입력해 보세요');
+      return;
+    }
+
+    const applied = applyAiOps(ops);
+    inp.value = '';
+    const msg = `${usedGemini ? '✨ Gemini' : '⚡ 빠른'} 반영: ${applied.slice(0, 4).join(', ')}`;
+    stEl.textContent = msg;
+    showToast(msg);
+  });
+
+  // 🎙️ 음성 입력 (Web Speech API)
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let speechRec = null;
+  document.getElementById('aiMicBtn').addEventListener('click', () => {
+    const micBtn = document.getElementById('aiMicBtn');
+    if (!SpeechRec) {
+      showToast('이 브라우저에서는 키보드 마이크 버튼을 사용해 주세요');
+      document.getElementById('aiInput').focus();
+      return;
+    }
+    if (speechRec) {
+      try { speechRec.stop(); } catch (e) {}
+      speechRec = null;
+      micBtn.classList.remove('rec');
+      return;
+    }
+    speechRec = new SpeechRec();
+    speechRec.lang = 'ko-KR';
+    speechRec.interimResults = false;
+    micBtn.classList.add('rec');
+    showToast('말씀해 주세요… (예: 첫수 220 먹고 목욕했어)');
+    speechRec.onresult = ev => {
+      const spoken = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+      if (spoken) {
+        document.getElementById('aiInput').value = spoken;
+        document.getElementById('aiForm').requestSubmit();
+      }
+    };
+    speechRec.onerror = () => { micBtn.classList.remove('rec'); speechRec = null; };
+    speechRec.onend = () => { micBtn.classList.remove('rec'); speechRec = null; };
+    try { speechRec.start(); } catch (e) { micBtn.classList.remove('rec'); speechRec = null; }
+  });
+
+  // ✨ Gemini 채팅 원클릭 반영 모달 (?quick=...)
+  function closeQuickModal() {
+    document.getElementById('quickModalBg').hidden = true;
+    pendingQuickPayload = null;
+    try { localStorage.removeItem(PENDING_QUICK_KEY); } catch (e) {}
+  }
+  document.getElementById('closeQuickModal').addEventListener('click', closeQuickModal);
+  document.getElementById('cancelQuickBtn').addEventListener('click', closeQuickModal);
+  document.getElementById('quickModalBg').addEventListener('click', e => {
+    if (e.target.id === 'quickModalBg') closeQuickModal();
+  });
+  document.getElementById('applyQuickBtn').addEventListener('click', () => {
+    if (pendingQuickPayload && pendingQuickPayload.ops) {
+      const applied = applyAiOps(pendingQuickPayload.ops);
+      showToast(`✨ Gemini 기록 반영 완료 (${applied.length}건)`);
+    }
+    closeQuickModal();
+  });
+
   captureInviteFromUrl();
+  captureQuickFromUrl();
   renderAll();
-  initSupabase();
+  initSupabase().then(() => {
+    if (!sbClient) maybeOpenQuickModal();
+  });
 })();
 </script>
 </body>
