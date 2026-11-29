@@ -754,6 +754,9 @@ details.set[open] summary::after{content:"－"}
   .stampbtn{width:48px;height:48px}
   .stampbtn svg{width:34px;height:34px}
 }
+  .cafelinks a.ytlink,.evlinks a.ytlink{color:#C92A2A;font-weight:800}
+  .evlinks{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;align-items:center}
+  .evlinks a{font-size:12px;font-weight:700;color:var(--d-cog);text-decoration:none}
 </style>
 </head>
 <body>
@@ -4584,7 +4587,7 @@ details.set[open] summary::after{content:"－"}
       const m = new window.naver.maps.Marker({ position: pos, map: cafeMapInst, title: c.name });
       const fac = `🪑${c.highchair || '?'} · 🤱${c.nursing_room || '?'} · 🧷${c.changing_table || '?'}`;
       window.naver.maps.Event.addListener(m, 'click', () => {
-        naverInfoWin.setContent(`<div style="padding:8px 10px;font-size:12.5px;line-height:1.45;color:#1E2830"><b>☕ ${esc(c.name)}</b><br>${fac}${c.note ? '<br><span style="color:#5D6C75">' + esc(c.note) + '</span>' : ''}</div>`);
+        naverInfoWin.setContent(`<div style="padding:8px 10px;font-size:12.5px;line-height:1.45;color:#1E2830"><b>☕ ${esc(c.name)}</b><br>${fac}${splitCafeNote(c.note).text ? '<br><span style="color:#5D6C75">' + esc(splitCafeNote(c.note).text) + '</span>' : ''}</div>`);
         naverInfoWin.open(cafeMapInst, m);
       });
       naverMarkers.push(m);
@@ -4812,6 +4815,25 @@ details.set[open] summary::after{content:"－"}
     renderCafeMarkers();
   }
 
+  function isYtUrl(u) {
+    return typeof u === 'string' && /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)[^\s]+$/i.test(u.trim());
+  }
+  function splitCafeNote(raw) {
+    const s = String(raw || '');
+    const m = s.match(/\s*\|\|yt:(https?:\/\/\S+)/);
+    return {
+      text: s.replace(/\s*\|\|yt:https?:\/\/\S+/g, '').trim(),
+      yt: (m && isYtUrl(m[1])) ? m[1] : ''
+    };
+  }
+  function mergeCafeNote(text, yt) {
+    const cleanText = String(text || '').replace(/\s*\|\|yt:https?:\/\/\S+/g, '').trim();
+    return isYtUrl(yt) ? (cleanText ? `${cleanText} ||yt:${yt.trim()}` : `||yt:${yt.trim()}`) : cleanText;
+  }
+  function ytLabel(url, fallbackLabel) {
+    if (!isYtUrl(url)) return fallbackLabel || '▶ 유튜브 찾기 ↗';
+    return /\/shorts\//i.test(url) ? '▶ 쇼츠 ↗' : '▶ 유튜브 영상 ↗';
+  }
   function facClass(v) { return v === 'O' ? 'yes' : (v === 'X' ? 'no' : ''); }
   function facDisp(v) { return v === 'O' ? '있음' : (v === 'X' ? '없음' : '미확인'); }
   function nextFac(v) { return v === '?' ? 'O' : (v === 'O' ? 'X' : '?'); }
@@ -4824,6 +4846,9 @@ details.set[open] summary::after{content:"－"}
     }
     ul.innerHTML = communityCafes.map(c => {
       const q = encodeURIComponent(`${c.region || activeRegion} ${c.name}`);
+      const ytSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${c.region || activeRegion} ${c.name} 아기`)}`;
+      const parsed = splitCafeNote(c.note);
+      const ytHref = parsed.yt || ytSearch;
       const upd = fmtUpdatedAt(c.updated_at);
       return `
         <li class="cafeitem">
@@ -4834,7 +4859,7 @@ details.set[open] summary::after{content:"－"}
               ${c.address ? `<span style="font-size:11.5px;color:var(--muted)">${esc(c.address)}</span>` : ''}
             </span>
           </div>
-          ${c.note ? `<p>${esc(c.note)}</p>` : ''}
+          ${parsed.text ? `<p>${esc(parsed.text)}</p>` : ''}
           <div class="facrow">
             <button type="button" class="facbtn ${facClass(c.highchair)}" data-faccafe="${c.id}|highchair">🪑 아기의자 ${facDisp(c.highchair)}</button>
             <button type="button" class="facbtn ${facClass(c.nursing_room)}" data-faccafe="${c.id}|nursing_room">🤱 수유실 ${facDisp(c.nursing_room)}</button>
@@ -4845,6 +4870,7 @@ details.set[open] summary::after{content:"－"}
             <span class="cafelinks">
               <button type="button" class="linkbtn" data-fixloc="${c.id}" style="font-size:11.5px;padding:0;color:var(--d-cog)">📍 위치 수정</button>
               <button type="button" class="linkbtn" data-delcafe="${c.id}" style="font-size:11.5px;padding:0;color:var(--muted)">삭제</button>
+              <a href="${esc(ytHref)}" target="_blank" rel="noopener" class="ytlink">${ytLabel(parsed.yt, '▶ 유튜브 ↗')}</a>
               <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버지도 ↗</a>
               <a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵 ↗</a>
             </span>
@@ -4984,7 +5010,8 @@ details.set[open] summary::after{content:"－"}
       const ageDesc = currentChildAgeDesc();
       const prompt = `오늘 날짜는 ${todayKey()}입니다. 현재 아이 나이는 "${ageDesc}"입니다.
 "${activeRegion}" 중심 반경 ${Math.max(cafeRadiusKm, 10)}km 이내(인근 시/구 포함)에서 이번 주~이번 달 열리는 행사 중, **${ageDesc} 아이와 부모에게 가장 유용하고 참여 가능한 행사**(예: 영유아 오감·책놀이, 베이비페어, 유모차 동반 가능한 실내외 축제·팝업·전시)를 **우선순위 높은 순으로 5개** 웹 검색으로 찾아 아래 JSON으로만 답하세요. 초등학생 이상 전용 행사는 제외하거나 맨 뒤로 미루세요.
-{"events":[{"title":"행사명","age_fit":"${ageDesc} 추천 이유 (15자 내외)","date":"기간/날짜","place":"장소","summary":"한 줄 요약","url":"출처 URL"}]}`;
+관련된 유튜브 쇼츠(youtube.com/shorts/...)나 유튜브 영상(youtube.com/watch?v=...)이 웹 검색에서 실제로 확인되면 youtube_url에 넣고, 없으면 빈 문자열("")로 두세요.
+{"events":[{"title":"행사명","age_fit":"${ageDesc} 추천 이유 (15자 내외)","date":"기간/날짜","place":"장소","summary":"한 줄 요약","url":"출처 URL","youtube_url":"실제 유튜브 영상/쇼츠 URL 또는 빈 문자열"}]}`;
       const data = await callUserGeminiSearch(key, prompt);
       const list = Array.isArray(data.events) ? data.events : [];
       if (!list.length) {
@@ -4996,7 +5023,10 @@ details.set[open] summary::after{content:"－"}
             <b>🎪 ${esc(ev.title)}</b>
             <p>${ev.date ? '📅 ' + esc(ev.date) : ''}${ev.place ? ' · 📍 ' + esc(ev.place) : ''}</p>
             ${ev.summary ? `<p>${esc(ev.summary)}</p>` : ''}
-            ${ev.url && /^https?:\/\//.test(ev.url) ? `<a href="${esc(ev.url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:var(--d-cog);text-decoration:none">자세히 보기 ↗</a>` : ''}
+            <div class="evlinks">
+              ${ev.url && /^https?:\/\//.test(ev.url) ? `<a href="${esc(ev.url)}" target="_blank" rel="noopener">자세히 보기 ↗</a>` : ''}
+              <a href="${esc(isYtUrl(ev.youtube_url) ? ev.youtube_url : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ev.title || ''} ${activeRegion} 아기`)}`)}" target="_blank" rel="noopener" class="ytlink">${ytLabel(ev.youtube_url, '▶ 유튜브 쇼츠·영상 찾기 ↗')}</a>
+            </div>
           </li>
         `).join('');
       }
@@ -5020,7 +5050,8 @@ details.set[open] summary::after{content:"－"}
       const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
       const prompt = `기준 위치 "${activeRegion}"(위도 ${cLat.toFixed(4)}, 경도 ${cLng.toFixed(4)})에서 **반경 ${cafeRadiusKm}km 이내**의 아기 동반 가능한 분위기 좋은 카페(분좋카) 6곳을 웹 검색으로 찾아 아래 JSON으로만 답하세요.
 중요: address에는 층수·호수·건물명·괄호 설명을 빼고 **순수한 공식 도로명 주소**만 적으세요 (예: "경기도 화성시 동탄대로5길 15"). 행정동 이름에 얽매이지 말고 실제 거리가 ${cafeRadiusKm}km 이내인 인근 인기 분좋카를 모두 포함하세요. 아기의자(highchair), 수유실(nursing_room), 기저귀갈이대(changing_table)는 후기 확인 시 "O", 없음 확인 시 "X", 불확실 시 "?"로 표기하세요.
-{"cafes":[{"name":"카페명","address":"경기도 화성시 도로명 번지","highchair":"O|X|?","nursing_room":"O|X|?","changing_table":"O|X|?","note":"아기 동반 포인트 한 줄"}]}`;
+관련된 유튜브 쇼츠(youtube.com/shorts/...)나 유튜브 영상(youtube.com/watch?v=...)이 웹 검색에서 실제로 확인되면 youtube_url에 넣고, 없으면 빈 문자열("")로 두세요.
+{"cafes":[{"name":"카페명","address":"경기도 화성시 도로명 번지","highchair":"O|X|?","nursing_room":"O|X|?","changing_table":"O|X|?","note":"아기 동반 포인트 한 줄","youtube_url":"실제 유튜브 영상/쇼츠 URL 또는 빈 문자열"}]}`;
       const data = await callUserGeminiSearch(key, prompt);
       const found = Array.isArray(data.cafes) ? data.cafes : [];
       if (!found.length) {
@@ -5051,7 +5082,7 @@ details.set[open] summary::after{content:"－"}
             highchair: ['O','X','?'].includes(cf.highchair) ? cf.highchair : '?',
             nursing_room: ['O','X','?'].includes(cf.nursing_room) ? cf.nursing_room : '?',
             changing_table: ['O','X','?'].includes(cf.changing_table) ? cf.changing_table : '?',
-            note: cf.note || ''
+            note: mergeCafeNote(cf.note || '', cf.youtube_url || '')
           });
           addedCount++;
         }
@@ -5113,7 +5144,7 @@ details.set[open] summary::after{content:"－"}
         const mk = naverMarkers[idx];
         if (mk && naverInfoWin) {
           const fac = `🪑${c.highchair || '?'} · 🤱${c.nursing_room || '?'} · 🧷${c.changing_table || '?'}`;
-          naverInfoWin.setContent(`<div style="padding:8px 10px;font-size:12.5px;line-height:1.45;color:#1E2830"><b>☕ ${esc(c.name)}</b><br>${fac}${c.note ? '<br><span style="color:#5D6C75">' + esc(c.note) + '</span>' : ''}</div>`);
+          naverInfoWin.setContent(`<div style="padding:8px 10px;font-size:12.5px;line-height:1.45;color:#1E2830"><b>☕ ${esc(c.name)}</b><br>${fac}${splitCafeNote(c.note).text ? '<br><span style="color:#5D6C75">' + esc(splitCafeNote(c.note).text) + '</span>' : ''}</div>`);
           naverInfoWin.open(cafeMapInst, mk);
         }
         document.getElementById('cafeMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
