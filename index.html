@@ -2647,14 +2647,34 @@ details.set[open] summary::after{content:"－"}
       `;
     };
 
-    const milkList = allSlots.filter(s => s.type === 'milk');
-    const solidList = allSlots.filter(s => s.type === 'solid');
-    document.getElementById('milkSlots').innerHTML = milkList.length
-      ? milkList.map(renderSlot).join('')
+    const naturalRank = (sl, idx) => {
+      const id = sl.id || '';
+      const lb = sl.label || '';
+      if (id === 'm1' || lb.includes('첫수') || lb.includes('오전 우유')) return 10;
+      if (id === 's1' || lb.includes('1차') || lb.includes('아침')) return 20;
+      if (id === 'm_sup1') return 25;
+      if (id === 'm2' || lb.includes('낮') || lb.includes('점심')) return 30;
+      if (id === 's2' || lb.includes('2차')) return 40;
+      if (id === 'm_sup2') return 45;
+      if (id === 's3' || lb.includes('3차') || lb.includes('저녁')) return 50;
+      if (id === 'm3' || lb.includes('막수') || lb.includes('오후 우유')) return 60;
+      return 70 + idx;
+    };
+    const sortedSlots = allSlots.map((sl, idx) => ({ sl, idx })).sort((a, b) => {
+      const ta = f.times[a.sl.id] || '';
+      const tb = f.times[b.sl.id] || '';
+      if (ta && tb) return tb.localeCompare(ta);
+      if (ta && !tb) return -1;
+      if (!ta && tb) return 1;
+      return naturalRank(a.sl, a.idx) - naturalRank(b.sl, b.idx);
+    }).map(x => x.sl);
+
+    document.getElementById('milkSlots').innerHTML = sortedSlots.length
+      ? sortedSlots.map(renderSlot).join('')
       : `<div class="fslot" style="justify-content:center;color:var(--muted)">항목 없음</div>`;
-    document.getElementById('solidSlots').innerHTML = solidList.length
-      ? solidList.map(renderSlot).join('')
-      : `<div class="fslot" style="justify-content:center;color:var(--muted)">항목 없음</div>`;
+    const solidEl = document.getElementById('solidSlots');
+    solidEl.innerHTML = '';
+    solidEl.hidden = true;
 
     document.getElementById('careStrip').innerHTML = CARE_ITEMS.map(ci => {
       const on = !!f.care[ci.id];
@@ -2732,12 +2752,15 @@ details.set[open] summary::after{content:"－"}
     if (!arr.length) {
       ul.innerHTML = `<li class="srow" style="justify-content:center;color:var(--muted)">아직 기록된 수면이 없어요. 잠든 시각만 넣으면 '자는 중'으로 기록돼요.</li>`;
     } else {
-      const sorted = [...arr].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+      const asc = [...arr].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
       let napIdx = 0;
-      ul.innerHTML = sorted.map(s => {
+      const labeled = asc.map(s => {
         const isNight = s.kind === 'night';
         if (!isNight) napIdx++;
-        const lbl = s.label || (isNight ? '밤잠' : `낮잠 ${napIdx}`);
+        return { s, isNight, lbl: s.label || (isNight ? '밤잠' : `낮잠 ${napIdx}`) };
+      });
+      const sorted = labeled.reverse();
+      ul.innerHTML = sorted.map(({ s, isNight, lbl }) => {
         const dur = calcSleepMin(s.start, s.end);
         const timeRange = s.end ? `${s.start} ~ ${s.end}` : `${s.start} ~`;
         return `
@@ -3477,8 +3500,9 @@ details.set[open] summary::after{content:"－"}
       if (tVal) f.times[timeId] = tVal;
       else delete f.times[timeId];
       saveState();
+      renderFeedCard();
       renderSinceBar();
-      showToast('기록 시각을 수정했어요');
+      showToast('시각을 수정하고 시간순으로 정렬했어요');
     }
   });
 
