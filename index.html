@@ -1020,9 +1020,16 @@ details.set[open] summary::after{content:"－"}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <div>
           <h2 id="evH">🎪 <span id="evRegLabel">화성 동탄</span> 맞춤 행사 <span class="badge" id="evAgeBadge">월령 맞춤</span></h2>
-          <p class="sub">현재 아이 월령에 딱 맞는 아기·가족 행사부터 우선 찾아드려요</p>
+          <p class="sub">오늘 기준 참여 가능한 행사만 거리순으로 보여드려요 · 모두 공유</p>
         </div>
         <button type="button" class="btn pri sm" id="searchEventsBtn">✨ 행사 찾기</button>
+      </div>
+      <div class="radrow" id="eventRadiusChips" role="group" aria-label="행사 검색 반경">
+        <span class="radlbl">행사 반경:</span>
+        <button type="button" class="regchip" data-evrad="5" aria-pressed="false">5km</button>
+        <button type="button" class="regchip" data-evrad="10" aria-pressed="true">10km</button>
+        <button type="button" class="regchip" data-evrad="20" aria-pressed="false">20km</button>
+        <button type="button" class="regchip" data-evrad="30" aria-pressed="false">30km</button>
       </div>
       <ul class="evlist" id="eventList">
         <li class="evitem"><p style="text-align:center">상단 "✨ 행사 찾기"를 누르면 선택한 동네의 최근 가족·아기 행사를 실시간으로 찾아드려요.</p></li>
@@ -4465,7 +4472,7 @@ details.set[open] summary::after{content:"－"}
       btn.setAttribute('aria-selected', String(btn.getAttribute('data-nav') === activeMainTab));
     });
     if (activeMainTab === 'outing') {
-      setTimeout(() => { initOrRefreshCafeMap(); loadCommunityCafes(); }, 60);
+      setTimeout(() => { initOrRefreshCafeMap(); loadCommunityEvents(); loadCommunityCafes(); }, 60);
     }
     if (scrollTop) {
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
@@ -4485,6 +4492,7 @@ details.set[open] summary::after{content:"－"}
     '서울 잠실': [37.5133, 127.1001]
   };
   const LOCAL_CAFES_KEY = 'kid_routine_local_cafes_v1';
+  const LOCAL_EVENTS_KEY = 'kid_routine_local_events_v1';
   const SAVED_REGION_KEY = 'kid_routine_region_v1';
   let activeRegion = (() => { try { return localStorage.getItem(SAVED_REGION_KEY) || '화성 동탄'; } catch (e) { return '화성 동탄'; } })();
   let activeCenter = REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
@@ -4494,7 +4502,9 @@ details.set[open] summary::after{content:"－"}
   let myLocMarker = null;
   let naverRadCircle = null;
   let cafeRadiusKm = 3;
+  let eventRadiusKm = 10;
   let communityCafes = [];
+  let communityEvents = [];
 
   function calcDistKm(lat1, lng1, lat2, lng2) {
     const R = 6371;
@@ -4747,6 +4757,132 @@ details.set[open] summary::after{content:"－"}
       .sort((a, b) => (a._dist ?? 999) - (b._dist ?? 999));
   }
 
+  function saveLocalEventFallback(item) {
+    try {
+      const all = JSON.parse(localStorage.getItem(LOCAL_EVENTS_KEY) || '[]');
+      const idx = all.findIndex(x => x.id === item.id);
+      if (idx >= 0) all[idx] = item; else all.unshift(item);
+      localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  function filterAndSortEvents(list) {
+    const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
+    const today = todayKey();
+    return (list || []).filter(ev => {
+      // 현재 날짜 기준 이미 종료된 행사는 제외
+      if (ev.end_date && /^\d{4}-\d{2}-\d{2}$/.test(ev.end_date) && ev.end_date < today) return false;
+      return true;
+    }).map(ev => {
+      const lat = Number(ev.lat), lng = Number(ev.lng);
+      const dist = (lat && lng && !isNaN(lat) && !isNaN(lng)) ? calcDistKm(cLat, cLng, lat, lng) : null;
+      return Object.assign({}, ev, { _dist: dist });
+    }).filter(ev => ev._dist === null ? false : ev._dist <= eventRadiusKm)
+      .sort((a, b) => (a._dist ?? 999) - (b._dist ?? 999));
+  }
+
+  function renderEventList() {
+    const ul = document.getElementById('eventList');
+    if (!ul) return;
+    if (!communityEvents.length) {
+      ul.innerHTML = `<li class="evitem"><p style="text-align:center">오늘(${todayKey()}) 기준 <b>반경 ${eventRadiusKm}km 이내</b>에 저장된 행사가 없어요. 반경을 넓히거나 <b>✨ 행사 찾기</b>를 눌러보세요!</p></li>`;
+      return;
+    }
+    ul.innerHTML = communityEvents.map(ev => {
+      const ytFallback = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ev.title || ''} ${ev.region || activeRegion} 아기`)}`;
+      const upd = fmtUpdatedAt(ev.updated_at);
+      return `
+        <li class="evitem">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+            <span>${ev.age_fit ? `<span class="agefit">👶 ${esc(ev.age_fit)}</span>` : ''}</span>
+            ${ev._dist !== null && ev._dist !== undefined ? `<span class="distpill">📍 ${fmtDist(ev._dist)}</span>` : ''}
+          </div>
+          <b>🎪 ${esc(ev.title)}</b>
+          <p>${ev.date_label ? '📅 ' + esc(ev.date_label) : ''}${ev.place ? ' · 📍 ' + esc(ev.place) : ''}</p>
+          ${ev.summary ? `<p>${esc(ev.summary)}</p>` : ''}
+          <div class="evlinks" style="justify-content:space-between">
+            <span style="display:inline-flex;gap:10px;flex-wrap:wrap">
+              ${ev.url && /^https?:\/\//.test(ev.url) ? `<a href="${esc(ev.url)}" target="_blank" rel="noopener">자세히 보기 ↗</a>` : ''}
+              <a href="${esc(isYtUrl(ev.youtube_url) ? ev.youtube_url : ytFallback)}" target="_blank" rel="noopener" class="ytlink">${ytLabel(ev.youtube_url, '▶ 유튜브 쇼츠·영상 찾기 ↗')}</a>
+            </span>
+            <span style="display:inline-flex;gap:8px;align-items:center;font-size:11.5px;color:var(--muted)">
+              <span>${esc(ev.updated_by_masked || '')}${upd ? ' · ' + upd : ''}</span>
+              <button type="button" class="linkbtn" data-delev="${ev.id}" style="font-size:11.5px;padding:0;color:var(--muted)">삭제</button>
+            </span>
+          </div>
+        </li>
+      `;
+    }).join('');
+  }
+
+  async function loadCommunityEvents() {
+    const lbl = document.getElementById('evRegLabel');
+    if (lbl) lbl.textContent = `${activeRegion} 반경 ${eventRadiusKm}km`;
+    const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
+    const latDelta = eventRadiusKm / 111.0;
+    const lngDelta = eventRadiusKm / (111.0 * Math.cos(cLat * Math.PI / 180));
+    const today = todayKey();
+
+    if (sbClient && sbUser) {
+      try {
+        const { data, error } = await sbClient
+          .from('community_events')
+          .select('*')
+          .gte('lat', cLat - latDelta)
+          .lte('lat', cLat + latDelta)
+          .gte('lng', cLng - lngDelta)
+          .lte('lng', cLng + lngDelta)
+          .or(`end_date.is.null,end_date.gte.${today}`)
+          .limit(80);
+        if (!error && Array.isArray(data)) {
+          communityEvents = filterAndSortEvents(data);
+          renderEventList();
+          return;
+        }
+      } catch (e) {}
+    }
+    try {
+      const allLocal = JSON.parse(localStorage.getItem(LOCAL_EVENTS_KEY) || '[]');
+      communityEvents = filterAndSortEvents(allLocal);
+    } catch (e) { communityEvents = []; }
+    renderEventList();
+  }
+
+  async function upsertCommunityEvent(ev) {
+    const row = {
+      id: ev.id || ('ev_' + Date.now() + '_' + Math.floor(Math.random() * 999)),
+      region: ev.region || activeRegion,
+      title: ev.title,
+      place: ev.place || '',
+      address: ev.address || '',
+      lat: ev.lat,
+      lng: ev.lng,
+      start_date: (ev.start_date && /^\d{4}-\d{2}-\d{2}$/.test(ev.start_date)) ? ev.start_date : null,
+      end_date: (ev.end_date && /^\d{4}-\d{2}-\d{2}$/.test(ev.end_date)) ? ev.end_date : null,
+      date_label: ev.date_label || '',
+      age_fit: ev.age_fit || '',
+      summary: ev.summary || '',
+      url: ev.url || '',
+      youtube_url: ev.youtube_url || '',
+      updated_by_masked: maskUserLabel() + '님',
+      updated_at: new Date().toISOString()
+    };
+    saveLocalEventFallback(row);
+    if (sbClient && sbUser) {
+      try {
+        const { error } = await sbClient.from('community_events').upsert(row);
+        if (error) showToast('행사 공유 DB 테이블 설정 전이라 이 기기에 임시 저장했어요');
+      } catch (e) {}
+    }
+    const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
+    const rowWithDist = Object.assign({}, row, { _dist: calcDistKm(cLat, cLng, Number(row.lat), Number(row.lng)) });
+    const idx = communityEvents.findIndex(x => x.id === row.id);
+    if (idx >= 0) communityEvents[idx] = rowWithDist;
+    else communityEvents.unshift(rowWithDist);
+    communityEvents = filterAndSortEvents(communityEvents);
+    renderEventList();
+  }
+
   async function loadCommunityCafes() {
     document.getElementById('evRegLabel').textContent = activeRegion;
     document.getElementById('cafeRegLabel').textContent = `${activeRegion} 반경 ${cafeRadiusKm}km`;
@@ -4939,6 +5075,7 @@ details.set[open] summary::after{content:"－"}
     if (cafeMapInst && window.naver && window.naver.maps) {
       cafeMapInst.setCenter(new window.naver.maps.LatLng(activeCenter[0], activeCenter[1]));
     }
+    loadCommunityEvents();
     loadCommunityCafes();
   }
 
@@ -4985,6 +5122,47 @@ details.set[open] summary::after{content:"－"}
     if (!btn) return;
     setRegion(btn.getAttribute('data-reg'));
   });
+  document.getElementById('eventRadiusChips').addEventListener('click', e => {
+    const btn = e.target.closest('[data-evrad]');
+    if (!btn) return;
+    eventRadiusKm = Number(btn.getAttribute('data-evrad')) || 10;
+    document.querySelectorAll('#eventRadiusChips [data-evrad]').forEach(b => {
+      b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-evrad')) === eventRadiusKm));
+    });
+    loadCommunityEvents();
+  });
+
+  document.getElementById('eventList').addEventListener('click', async e => {
+    const delBtn = e.target.closest('[data-delev]');
+    if (!delBtn) return;
+    const eid = delBtn.getAttribute('data-delev');
+    const target = communityEvents.find(x => x.id === eid);
+    if (!target) return;
+    if (delBtn.getAttribute('data-armed') !== '1') {
+      delBtn.setAttribute('data-armed', '1');
+      delBtn.textContent = '한 번 더 누르면 삭제';
+      delBtn.style.color = 'var(--stamp)';
+      setTimeout(() => {
+        if (delBtn && delBtn.isConnected) {
+          delBtn.removeAttribute('data-armed');
+          delBtn.textContent = '삭제';
+          delBtn.style.color = 'var(--muted)';
+        }
+      }, 3500);
+      return;
+    }
+    communityEvents = communityEvents.filter(x => x.id !== eid);
+    try {
+      const allLocal = JSON.parse(localStorage.getItem(LOCAL_EVENTS_KEY) || '[]');
+      localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(allLocal.filter(x => x.id !== eid)));
+    } catch (err) {}
+    if (sbClient && sbUser) {
+      try { await sbClient.from('community_events').delete().eq('id', eid); } catch (err) {}
+    }
+    renderEventList();
+    showToast(`"${target.title}" 행사를 삭제했어요`);
+  });
+
   document.getElementById('radiusChips').addEventListener('click', e => {
     const btn = e.target.closest('[data-rad]');
     if (!btn) return;
@@ -5005,33 +5183,71 @@ details.set[open] summary::after{content:"－"}
     const btn = document.getElementById('searchEventsBtn');
     const ul = document.getElementById('eventList');
     btn.disabled = true; btn.textContent = '검색 중…';
-    ul.innerHTML = `<li class="evitem"><p style="text-align:center">🔎 "${esc(activeRegion)}" 최근 아기·가족 행사를 실시간 검색하고 있어요…</p></li>`;
+    ul.innerHTML = `<li class="evitem"><p style="text-align:center">🔎 오늘(${todayKey()}) 기준 반경 ${eventRadiusKm}km 이내 아기·가족 행사를 찾고 있어요…</p></li>`;
     try {
+      const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
       const ageDesc = currentChildAgeDesc();
-      const prompt = `오늘 날짜는 ${todayKey()}입니다. 현재 아이 나이는 "${ageDesc}"입니다.
-"${activeRegion}" 중심 반경 ${Math.max(cafeRadiusKm, 10)}km 이내(인근 시/구 포함)에서 이번 주~이번 달 열리는 행사 중, **${ageDesc} 아이와 부모에게 가장 유용하고 참여 가능한 행사**(예: 영유아 오감·책놀이, 베이비페어, 유모차 동반 가능한 실내외 축제·팝업·전시)를 **우선순위 높은 순으로 5개** 웹 검색으로 찾아 아래 JSON으로만 답하세요. 초등학생 이상 전용 행사는 제외하거나 맨 뒤로 미루세요.
-관련된 유튜브 쇼츠(youtube.com/shorts/...)나 유튜브 영상(youtube.com/watch?v=...)이 웹 검색에서 실제로 확인되면 youtube_url에 넣고, 없으면 빈 문자열("")로 두세요.
-{"events":[{"title":"행사명","age_fit":"${ageDesc} 추천 이유 (15자 내외)","date":"기간/날짜","place":"장소","summary":"한 줄 요약","url":"출처 URL","youtube_url":"실제 유튜브 영상/쇼츠 URL 또는 빈 문자열"}]}`;
+      const today = todayKey();
+      const prompt = `오늘 날짜는 ${today}입니다. 현재 아이 나이는 "${ageDesc}"입니다.
+기준 위치 "${activeRegion}"(위도 ${cLat.toFixed(4)}, 경도 ${cLng.toFixed(4)})에서 **반경 ${eventRadiusKm}km 이내**의 장소에서 **오늘(${today}) 현재 진행 중이거나 앞으로 곧 열릴(종료일이 ${today} 이후인) 행사**만 6개 웹 검색으로 찾으세요.
+중요 규칙:
+1. 이미 종료된 행사(종료일 < ${today})는 절대 포함하지 마세요.
+2. **${ageDesc} 아이와 부모에게 가장 유용하고 참여 가능한 행사**(영유아 체험·오감·책놀이, 베이비페어, 유모차 동반 가능 축제·전시·팝업)를 우선순위로 찾고, 초등학생 이상 전용 행사는 제외하세요.
+3. address에는 층수·괄호 설명을 뺀 공식 도로명 주소를 적고, start_date와 end_date는 YYYY-MM-DD 형식으로 적으세요 (상시/미정이면 빈 문자열).
+4. 관련된 유튜브 쇼츠(youtube.com/shorts/...)나 영상(youtube.com/watch?v=...)이 웹 검색에서 실제 확인되면 youtube_url에 넣고 없으면 ""로 두세요.
+{"events":[{"title":"행사명","age_fit":"${ageDesc} 추천 이유 (15자 내외)","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD","date_label":"표시용 기간","place":"장소명","address":"공식 도로명 주소","summary":"한 줄 요약","url":"출처 URL","youtube_url":"유튜브 URL 또는 빈 문자열"}]}`;
       const data = await callUserGeminiSearch(key, prompt);
       const list = Array.isArray(data.events) ? data.events : [];
       if (!list.length) {
-        ul.innerHTML = `<li class="evitem"><p style="text-align:center">검색된 최신 행사가 없어요. 동네 이름을 조금 넓혀(예: 화성시, 수원시) 다시 찾아보세요.</p></li>`;
+        await loadCommunityEvents();
+        showToast('오늘 이후 조건에 맞는 새 행사가 없어요. 반경을 넓혀 다시 시도해 보세요');
       } else {
-        ul.innerHTML = list.map(ev => `
-          <li class="evitem">
-            ${ev.age_fit ? `<span class="agefit">👶 ${esc(ev.age_fit)}</span>` : ''}
-            <b>🎪 ${esc(ev.title)}</b>
-            <p>${ev.date ? '📅 ' + esc(ev.date) : ''}${ev.place ? ' · 📍 ' + esc(ev.place) : ''}</p>
-            ${ev.summary ? `<p>${esc(ev.summary)}</p>` : ''}
-            <div class="evlinks">
-              ${ev.url && /^https?:\/\//.test(ev.url) ? `<a href="${esc(ev.url)}" target="_blank" rel="noopener">자세히 보기 ↗</a>` : ''}
-              <a href="${esc(isYtUrl(ev.youtube_url) ? ev.youtube_url : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ev.title || ''} ${activeRegion} 아기`)}`)}" target="_blank" rel="noopener" class="ytlink">${ytLabel(ev.youtube_url, '▶ 유튜브 쇼츠·영상 찾기 ↗')}</a>
-            </div>
-          </li>
-        `).join('');
+        let added = 0;
+        let skipped = 0;
+        const maxKm = Math.max(eventRadiusKm * 1.25, eventRadiusKm + 2);
+        for (const ev of list) {
+          if (!ev.title) continue;
+          if (ev.end_date && /^\d{4}-\d{2}-\d{2}$/.test(ev.end_date) && ev.end_date < today) {
+            skipped++;
+            continue;
+          }
+          const dup = communityEvents.find(x => x.title === ev.title);
+          if (dup) continue;
+          let geo = await geocodeAddress(ev.address, [cLat, cLng], maxKm);
+          if (!geo && ev.place) {
+            geo = await geocodeAddress(`${activeRegion} ${ev.place}`, [cLat, cLng], maxKm);
+          }
+          if (!geo) {
+            skipped++;
+            continue;
+          }
+          await upsertCommunityEvent({
+            region: activeRegion,
+            title: ev.title,
+            place: ev.place || '',
+            address: geo.road || ev.address || '',
+            lat: geo.lat,
+            lng: geo.lng,
+            start_date: ev.start_date || '',
+            end_date: ev.end_date || '',
+            date_label: ev.date_label || ev.date || '',
+            age_fit: ev.age_fit || '',
+            summary: ev.summary || '',
+            url: ev.url || '',
+            youtube_url: ev.youtube_url || ''
+          });
+          added++;
+        }
+        await loadCommunityEvents();
+        if (added > 0) {
+          showToast(`오늘 이후 반경 ${eventRadiusKm}km 행사 ${added}개를 저장했어요!${skipped ? ` (기간 만료·거리 밖 ${skipped}건 제외)` : ''}`);
+        } else {
+          showToast('기간이 지났거나 반경 밖인 행사만 검색됐어요. 반경을 넓혀 시도해 보세요');
+        }
       }
     } catch (err) {
-      ul.innerHTML = `<li class="evitem"><p style="text-align:center;color:var(--stamp)">검색 실패: ${esc(err && err.message ? err.message : 'AI 키를 확인해 주세요')}</p></li>`;
+      await loadCommunityEvents();
+      showToast('행사 검색 실패: ' + (err && err.message ? err.message.slice(0, 60) : 'AI 키 확인'));
     } finally {
       btn.disabled = false; btn.textContent = '✨ 행사 찾기';
     }
