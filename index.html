@@ -7,6 +7,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>우리 아기의 오늘 루틴</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <link rel="preload" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{
@@ -355,7 +357,7 @@ details.set[open] summary::after{content:"－"}
 }
 .bnav-in{
   max-width:560px;margin:0 auto;
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
 }
 .bnav button{
   border:none;background:none;border-radius:12px;padding:6px 4px;
@@ -367,6 +369,38 @@ details.set[open] summary::after{content:"－"}
 .bnav button[aria-selected="true"]{
   color:var(--ink);background:var(--soft);
 }
+.regbar{display:flex;flex-direction:column;gap:8px}
+.regform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.regchips{display:flex;gap:5px;flex-wrap:wrap}
+.regchip{
+  border:1.5px solid var(--line);background:var(--bg);border-radius:999px;
+  padding:4px 10px;font-size:12px;font-weight:700;color:var(--muted);
+}
+.regchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.mapwrap{
+  width:100%;height:260px;border-radius:14px;overflow:hidden;
+  border:1px solid var(--line);background:var(--soft);position:relative;z-index:1;
+}
+.evlist,.cafelist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.evitem,.cafeitem{
+  background:var(--bg);border:1px solid var(--line);border-radius:13px;
+  padding:11px 12px;display:flex;flex-direction:column;gap:6px;
+}
+.evitem b,.cafeitem b{font-size:14.5px}
+.evitem p,.cafeitem p{margin:0;font-size:12.5px;color:var(--muted);word-break:keep-all}
+.facrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.facbtn{
+  border:1.5px solid var(--line);background:var(--card);border-radius:999px;
+  padding:4px 9px;font-size:11.5px;font-weight:700;color:var(--muted);
+  display:inline-flex;align-items:center;gap:4px;
+}
+.facbtn.yes{border-color:var(--d-self);background:color-mix(in srgb,var(--d-self) 13%,var(--card));color:var(--d-self)}
+.facbtn.no{border-color:color-mix(in srgb,var(--stamp) 45%,var(--line));background:color-mix(in srgb,var(--stamp) 8%,var(--card));color:var(--stamp)}
+.cafefoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.cafelinks{display:inline-flex;gap:8px}
+.cafelinks a{color:var(--d-cog);font-weight:700;text-decoration:none}
+.cafeform{display:grid;grid-template-columns:1fr 1fr;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:10px}
+.cafeform input,.cafeform select{min-height:36px;padding:5px 8px;font-size:13px}
 @media (max-width:420px){
   .sleepform{grid-template-columns:1fr 1fr}
 }
@@ -949,6 +983,66 @@ details.set[open] summary::after{content:"－"}
 
   </div><!-- /pane-routine -->
 
+  <!-- ③ 나들이 탭 (동네 행사 + 분좋카 공유 지도) -->
+  <div class="tabpane" id="pane-outing" data-pane="outing" hidden>
+    <section class="cardsec" aria-labelledby="regH">
+      <div class="regbar">
+        <h2 id="regH">📍 우리 동네 나들이 · 행사</h2>
+        <form class="regform" id="regionForm">
+          <input class="field" id="regionIn" placeholder="동네 입력 (예: 화성 동탄, 수원 광교)" maxlength="24" value="화성 동탄">
+          <button type="submit" class="btn pri sm">동네 적용</button>
+        </form>
+        <div class="regchips" id="regionChips">
+          <button type="button" class="regchip" data-reg="화성 동탄" aria-pressed="true">화성 동탄</button>
+          <button type="button" class="regchip" data-reg="수원 광교" aria-pressed="false">수원 광교</button>
+          <button type="button" class="regchip" data-reg="용인 수지" aria-pressed="false">용인 수지</button>
+          <button type="button" class="regchip" data-reg="성남 분당" aria-pressed="false">성남 분당</button>
+          <button type="button" class="regchip" data-reg="서울 잠실" aria-pressed="false">서울 잠실</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="cardsec" aria-labelledby="evH">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div>
+          <h2 id="evH">🎪 <span id="evRegLabel">화성 동탄</span> 주요 아기·가족 행사</h2>
+          <p class="sub">본인 Gemini AI 키로 최근 동네 행사·팝업·체험을 실시간 조사해요</p>
+        </div>
+        <button type="button" class="btn pri sm" id="searchEventsBtn">✨ 행사 찾기</button>
+      </div>
+      <ul class="evlist" id="eventList">
+        <li class="evitem"><p style="text-align:center">상단 "✨ 행사 찾기"를 누르면 선택한 동네의 최근 가족·아기 행사를 실시간으로 찾아드려요.</p></li>
+      </ul>
+    </section>
+
+    <section class="cardsec" aria-labelledby="cafeH">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div>
+          <h2 id="cafeH">☕ <span id="cafeRegLabel">화성 동탄</span> 아기동반 분좋카 지도 <span class="badge">모두 공유</span></h2>
+          <p class="sub">아기의자 · 수유실 · 기갈대 버튼을 눌러 직접 확인한 정보를 함께 업데이트해요</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn pri sm" id="searchCafesBtn">✨ AI 분좋카 찾기</button>
+          <button type="button" class="btn sm" id="toggleAddCafeBtn">+ 직접 등록</button>
+        </div>
+      </div>
+
+      <div class="mapwrap" id="cafeMap"></div>
+
+      <form class="cafeform" id="addCafeForm" hidden>
+        <input class="field" id="cfNameIn" placeholder="카페 이름 (필수)" maxlength="30" required style="grid-column:1/-1">
+        <input class="field" id="cfAddrIn" placeholder="주소 또는 위치 (예: 동탄 호수공원 앞)" maxlength="60" style="grid-column:1/-1">
+        <select class="field" id="cfChairIn" aria-label="아기의자"><option value="?">🪑 아기의자 미확인</option><option value="O">🪑 아기의자 있음</option><option value="X">🪑 아기의자 없음</option></select>
+        <select class="field" id="cfNurseIn" aria-label="수유실"><option value="?">🤱 수유실 미확인</option><option value="O">🤱 수유실 있음</option><option value="X">🤱 수유실 없음</option></select>
+        <select class="field" id="cfDiaperIn" aria-label="기갈대"><option value="?">🧷 기갈대 미확인</option><option value="O">🧷 기갈대 있음</option><option value="X">🧷 기갈대 없음</option></select>
+        <input class="field" id="cfNoteIn" placeholder="한 줄 팁 (예: 유모차 진입 편함)" maxlength="60">
+        <button type="submit" class="btn pri sm" style="grid-column:1/-1">공유 지도에 등록</button>
+      </form>
+
+      <ul class="cafelist" id="cafeList"></ul>
+    </section>
+  </div><!-- /pane-outing -->
+
   <!-- ③ 통계 탭 -->
   <div class="tabpane" id="pane-stats" data-pane="stats" hidden>
   <!-- 이번 주 발달 균형 -->
@@ -1051,6 +1145,7 @@ details.set[open] summary::after{content:"－"}
   <div class="bnav-in" role="tablist">
     <button type="button" role="tab" data-nav="log" aria-selected="true"><span class="bi" aria-hidden="true">🍼</span><span>기록</span></button>
     <button type="button" role="tab" data-nav="routine" aria-selected="false"><span class="bi" aria-hidden="true">✅</span><span>루틴</span></button>
+    <button type="button" role="tab" data-nav="outing" aria-selected="false"><span class="bi" aria-hidden="true">🗺️</span><span>나들이</span></button>
     <button type="button" role="tab" data-nav="stats" aria-selected="false"><span class="bi" aria-hidden="true">📊</span><span>통계</span></button>
     <button type="button" role="tab" data-nav="more" aria-selected="false"><span class="bi" aria-hidden="true">⚙️</span><span>더보기</span></button>
   </div>
@@ -4348,6 +4443,9 @@ details.set[open] summary::after{content:"－"}
     document.querySelectorAll('#bottomNav [data-nav]').forEach(btn => {
       btn.setAttribute('aria-selected', String(btn.getAttribute('data-nav') === activeMainTab));
     });
+    if (activeMainTab === 'outing') {
+      setTimeout(() => { initOrRefreshCafeMap(); loadCommunityCafes(); }, 60);
+    }
     if (scrollTop) {
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     }
@@ -4357,6 +4455,338 @@ details.set[open] summary::after{content:"－"}
     if (!btn) return;
     setMainTab(btn.getAttribute('data-nav'), true);
   });
+  /* ===== 🗺️ 나들이 탭 (동네 행사 + 모두 공유 분좋카 지도) ===== */
+  const REGION_CENTERS = {
+    '화성 동탄': [37.2006, 127.0977],
+    '수원 광교': [37.2896, 127.0535],
+    '용인 수지': [37.3220, 127.0977],
+    '성남 분당': [37.3827, 127.1189],
+    '서울 잠실': [37.5133, 127.1001]
+  };
+  const LOCAL_CAFES_KEY = 'kid_routine_local_cafes_v1';
+  let activeRegion = '화성 동탄';
+  let cafeMapInst = null;
+  let cafeMarkersLayer = null;
+  let communityCafes = [];
+
+  function maskUserLabel() {
+    if (!sbUser) return '게스트';
+    const metaName = sbUser.user_metadata && (sbUser.user_metadata.name || sbUser.user_metadata.full_name);
+    if (metaName && metaName.length >= 2) {
+      return metaName.length === 2 ? metaName[0] + '*' : metaName[0] + '*'.repeat(metaName.length - 2) + metaName[metaName.length - 1];
+    }
+    const email = sbUser.email || '';
+    const head = email.split('@')[0] || '가족';
+    return head.length <= 2 ? head[0] + '***' : head.slice(0, 2) + '****';
+  }
+
+  function fmtUpdatedAt(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+
+  function initOrRefreshCafeMap() {
+    const el = document.getElementById('cafeMap');
+    if (!el || typeof window.L === 'undefined') return;
+    const center = REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
+    if (!cafeMapInst) {
+      cafeMapInst = window.L.map(el, { zoomControl: true }).setView(center, 13);
+      window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 18
+      }).addTo(cafeMapInst);
+      cafeMarkersLayer = window.L.layerGroup().addTo(cafeMapInst);
+    } else {
+      cafeMapInst.invalidateSize();
+    }
+    renderCafeMarkers();
+  }
+
+  function renderCafeMarkers() {
+    if (!cafeMapInst || !cafeMarkersLayer) return;
+    cafeMarkersLayer.clearLayers();
+    const bounds = [];
+    communityCafes.forEach(c => {
+      const lat = Number(c.lat), lng = Number(c.lng);
+      if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
+      const m = window.L.marker([lat, lng]).addTo(cafeMarkersLayer);
+      const fac = `🪑${c.highchair || '?'} · 🤱${c.nursing_room || '?'} · 🧷${c.changing_table || '?'}`;
+      m.bindPopup(`<b>${esc(c.name)}</b><br>${fac}${c.note ? '<br>' + esc(c.note) : ''}`);
+      bounds.push([lat, lng]);
+    });
+    if (bounds.length) {
+      try { cafeMapInst.fitBounds(bounds, { padding: [26, 26], maxZoom: 15 }); } catch (e) {}
+    } else {
+      const center = REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
+      cafeMapInst.setView(center, 13);
+    }
+  }
+
+  function loadLocalCafesFallback() {
+    try {
+      const all = JSON.parse(localStorage.getItem(LOCAL_CAFES_KEY) || '[]');
+      return all.filter(c => (c.region || '').includes(activeRegion) || activeRegion.includes(c.region || ''));
+    } catch (e) { return []; }
+  }
+  function saveLocalCafeFallback(item) {
+    try {
+      const all = JSON.parse(localStorage.getItem(LOCAL_CAFES_KEY) || '[]');
+      const idx = all.findIndex(x => x.id === item.id);
+      if (idx >= 0) all[idx] = item; else all.unshift(item);
+      localStorage.setItem(LOCAL_CAFES_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  async function loadCommunityCafes() {
+    document.getElementById('evRegLabel').textContent = activeRegion;
+    document.getElementById('cafeRegLabel').textContent = activeRegion;
+    if (sbClient && sbUser) {
+      try {
+        const { data, error } = await sbClient
+          .from('community_cafes')
+          .select('*')
+          .ilike('region', `%${activeRegion}%`)
+          .order('updated_at', { ascending: false })
+          .limit(30);
+        if (!error && Array.isArray(data)) {
+          communityCafes = data;
+          renderCafeList();
+          renderCafeMarkers();
+          return;
+        }
+      } catch (e) {}
+    }
+    communityCafes = loadLocalCafesFallback();
+    renderCafeList();
+    renderCafeMarkers();
+  }
+
+  async function upsertCommunityCafe(cafe) {
+    const row = {
+      id: cafe.id || ('cf_' + Date.now() + '_' + Math.floor(Math.random() * 999)),
+      region: cafe.region || activeRegion,
+      name: cafe.name,
+      address: cafe.address || '',
+      lat: cafe.lat || (REGION_CENTERS[activeRegion] ? REGION_CENTERS[activeRegion][0] : 37.2006),
+      lng: cafe.lng || (REGION_CENTERS[activeRegion] ? REGION_CENTERS[activeRegion][1] : 127.0977),
+      highchair: cafe.highchair || '?',
+      nursing_room: cafe.nursing_room || '?',
+      changing_table: cafe.changing_table || '?',
+      note: cafe.note || '',
+      updated_by_masked: maskUserLabel() + '님',
+      updated_at: new Date().toISOString()
+    };
+    saveLocalCafeFallback(row);
+    if (sbClient && sbUser) {
+      try {
+        const { error } = await sbClient.from('community_cafes').upsert(row);
+        if (error) showToast('공유 DB 테이블 설정 전이라 이 기기에 임시 저장했어요');
+      } catch (e) {}
+    }
+    const idx = communityCafes.findIndex(x => x.id === row.id);
+    if (idx >= 0) communityCafes[idx] = row;
+    else communityCafes.unshift(row);
+    renderCafeList();
+    renderCafeMarkers();
+  }
+
+  function facClass(v) { return v === 'O' ? 'yes' : (v === 'X' ? 'no' : ''); }
+  function facDisp(v) { return v === 'O' ? '있음' : (v === 'X' ? '없음' : '미확인'); }
+  function nextFac(v) { return v === '?' ? 'O' : (v === 'O' ? 'X' : '?'); }
+
+  function renderCafeList() {
+    const ul = document.getElementById('cafeList');
+    if (!communityCafes.length) {
+      ul.innerHTML = `<li class="cafeitem"><p style="text-align:center">아직 "${esc(activeRegion)}"에 공유된 분좋카가 없어요. <b>✨ AI 분좋카 찾기</b> 또는 <b>+ 직접 등록</b>으로 첫 카페를 남겨보세요!</p></li>`;
+      return;
+    }
+    ul.innerHTML = communityCafes.map(c => {
+      const q = encodeURIComponent(`${c.region || activeRegion} ${c.name}`);
+      const upd = fmtUpdatedAt(c.updated_at);
+      return `
+        <li class="cafeitem">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
+            <b>☕ ${esc(c.name)}</b>
+            ${c.address ? `<span style="font-size:11.5px;color:var(--muted)">${esc(c.address)}</span>` : ''}
+          </div>
+          ${c.note ? `<p>${esc(c.note)}</p>` : ''}
+          <div class="facrow">
+            <button type="button" class="facbtn ${facClass(c.highchair)}" data-faccafe="${c.id}|highchair">🪑 아기의자 ${facDisp(c.highchair)}</button>
+            <button type="button" class="facbtn ${facClass(c.nursing_room)}" data-faccafe="${c.id}|nursing_room">🤱 수유실 ${facDisp(c.nursing_room)}</button>
+            <button type="button" class="facbtn ${facClass(c.changing_table)}" data-faccafe="${c.id}|changing_table">🧷 기갈대 ${facDisp(c.changing_table)}</button>
+          </div>
+          <div class="cafefoot">
+            <span>최근 확인: ${esc(c.updated_by_masked || 'AI 추정')}${upd ? ' · ' + upd : ''}</span>
+            <span class="cafelinks">
+              <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버지도 ↗</a>
+              <a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵 ↗</a>
+            </span>
+          </div>
+        </li>
+      `;
+    }).join('');
+  }
+
+  async function callUserGeminiSearch(apiKey, prompt) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          tools: [{ google_search: {} }],
+          generationConfig: { temperature: 0.2 }
+        })
+      }
+    );
+    if (!res.ok) throw new Error('Gemini API error ' + res.status);
+    const json = await res.json();
+    const parts = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
+    const txt = parts.map(p => p.text || '').join('\n');
+    const m = txt.match(/\{[\s\S]*\}/);
+    return m ? JSON.parse(m[0]) : {};
+  }
+
+  function setRegion(reg) {
+    const clean = (reg || '').trim();
+    if (!clean) return;
+    activeRegion = clean;
+    document.getElementById('regionIn').value = activeRegion;
+    document.querySelectorAll('#regionChips [data-reg]').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-reg') === activeRegion));
+    });
+    loadCommunityCafes();
+  }
+
+  document.getElementById('regionForm').addEventListener('submit', e => {
+    e.preventDefault();
+    setRegion(document.getElementById('regionIn').value);
+    showToast(`동네를 "${activeRegion}"으로 바꿨어요`);
+  });
+  document.getElementById('regionChips').addEventListener('click', e => {
+    const btn = e.target.closest('[data-reg]');
+    if (!btn) return;
+    setRegion(btn.getAttribute('data-reg'));
+  });
+
+  document.getElementById('searchEventsBtn').addEventListener('click', async () => {
+    const key = getUserGeminiKey();
+    if (!key) {
+      showToast('먼저 무료 Gemini API 키를 설정해 주세요!');
+      document.getElementById('openAiKeyBtn').click();
+      return;
+    }
+    const btn = document.getElementById('searchEventsBtn');
+    const ul = document.getElementById('eventList');
+    btn.disabled = true; btn.textContent = '검색 중…';
+    ul.innerHTML = `<li class="evitem"><p style="text-align:center">🔎 "${esc(activeRegion)}" 최근 아기·가족 행사를 실시간 검색하고 있어요…</p></li>`;
+    try {
+      const prompt = `오늘 날짜는 ${todayKey()}입니다. "${activeRegion}" 및 인근 지역에서 이번 주~이번 달 열리는 아기·영유아·가족 나들이 행사, 축제, 팝업, 문화센터/도서관 체험을 웹 검색으로 4~5개 찾아 아래 JSON 형식으로만 답하세요. 확실한 정보만 적고 모르면 비우세요.
+{"events":[{"title":"행사명","date":"기간/날짜","place":"장소","summary":"한 줄 요약","url":"출처 URL"}]}`;
+      const data = await callUserGeminiSearch(key, prompt);
+      const list = Array.isArray(data.events) ? data.events : [];
+      if (!list.length) {
+        ul.innerHTML = `<li class="evitem"><p style="text-align:center">검색된 최신 행사가 없어요. 동네 이름을 조금 넓혀(예: 화성시, 수원시) 다시 찾아보세요.</p></li>`;
+      } else {
+        ul.innerHTML = list.map(ev => `
+          <li class="evitem">
+            <b>🎪 ${esc(ev.title)}</b>
+            <p>${ev.date ? '📅 ' + esc(ev.date) : ''}${ev.place ? ' · 📍 ' + esc(ev.place) : ''}</p>
+            ${ev.summary ? `<p>${esc(ev.summary)}</p>` : ''}
+            ${ev.url && /^https?:\/\//.test(ev.url) ? `<a href="${esc(ev.url)}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:var(--d-cog);text-decoration:none">자세히 보기 ↗</a>` : ''}
+          </li>
+        `).join('');
+      }
+    } catch (err) {
+      ul.innerHTML = `<li class="evitem"><p style="text-align:center;color:var(--stamp)">실시간 검색에 실패했어요. 내 AI 키가 유효한지 확인해 주세요.</p></li>`;
+    } finally {
+      btn.disabled = false; btn.textContent = '✨ 행사 찾기';
+    }
+  });
+
+  document.getElementById('searchCafesBtn').addEventListener('click', async () => {
+    const key = getUserGeminiKey();
+    if (!key) {
+      showToast('먼저 무료 Gemini API 키를 설정해 주세요!');
+      document.getElementById('openAiKeyBtn').click();
+      return;
+    }
+    const btn = document.getElementById('searchCafesBtn');
+    btn.disabled = true; btn.textContent = '조사 중…';
+    try {
+      const prompt = `"${activeRegion}"에서 아기 동반하기 좋은 분위기 좋은 카페(분좋카) 5곳을 웹 검색으로 찾아 아래 JSON 형식으로만 답하세요. 아기의자(highchair), 수유실(nursing_room), 기저귀갈이대(changing_table)는 후기에서 확인되면 "O", 없다고 확인되면 "X", 확실치 않으면 "?"로 표기하고 대략적인 위도(lat)·경도(lng)를 넣으세요.
+{"cafes":[{"name":"카페명","address":"동/도로명","lat":37.20,"lng":127.10,"highchair":"O|X|?","nursing_room":"O|X|?","changing_table":"O|X|?","note":"아기 동반 포인트 한 줄"}]}`;
+      const data = await callUserGeminiSearch(key, prompt);
+      const found = Array.isArray(data.cafes) ? data.cafes : [];
+      if (!found.length) {
+        showToast('검색된 분좋카가 없어요. 동네 이름을 바꿔 시도해 보세요');
+      } else {
+        for (const cf of found) {
+          if (!cf.name) continue;
+          const dup = communityCafes.find(x => x.name === cf.name);
+          if (!dup) {
+            await upsertCommunityCafe({
+              region: activeRegion,
+              name: cf.name,
+              address: cf.address || '',
+              lat: Number(cf.lat) || (REGION_CENTERS[activeRegion] ? REGION_CENTERS[activeRegion][0] : 37.2006),
+              lng: Number(cf.lng) || (REGION_CENTERS[activeRegion] ? REGION_CENTERS[activeRegion][1] : 127.0977),
+              highchair: ['O','X','?'].includes(cf.highchair) ? cf.highchair : '?',
+              nursing_room: ['O','X','?'].includes(cf.nursing_room) ? cf.nursing_room : '?',
+              changing_table: ['O','X','?'].includes(cf.changing_table) ? cf.changing_table : '?',
+              note: cf.note || ''
+            });
+          }
+        }
+        showToast(`${found.length}곳의 분좋카를 지도에 반영했어요!`);
+      }
+    } catch (err) {
+      showToast('분좋카 검색에 실패했어요. 내 AI 키를 확인해 주세요');
+    } finally {
+      btn.disabled = false; btn.textContent = '✨ AI 분좋카 찾기';
+    }
+  });
+
+  document.getElementById('toggleAddCafeBtn').addEventListener('click', () => {
+    const f = document.getElementById('addCafeForm');
+    f.hidden = !f.hidden;
+  });
+
+  document.getElementById('addCafeForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = document.getElementById('cfNameIn').value.trim();
+    if (!name) return;
+    const base = REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
+    await upsertCommunityCafe({
+      region: activeRegion,
+      name,
+      address: document.getElementById('cfAddrIn').value.trim(),
+      lat: base[0] + (Math.random() - 0.5) * 0.012,
+      lng: base[1] + (Math.random() - 0.5) * 0.012,
+      highchair: document.getElementById('cfChairIn').value,
+      nursing_room: document.getElementById('cfNurseIn').value,
+      changing_table: document.getElementById('cfDiaperIn').value,
+      note: document.getElementById('cfNoteIn').value.trim()
+    });
+    document.getElementById('addCafeForm').reset();
+    document.getElementById('addCafeForm').hidden = true;
+    showToast(`"${name}"을 모두 공유 지도에 등록했어요!`);
+  });
+
+  document.getElementById('cafeList').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-faccafe]');
+    if (!btn) return;
+    const [cid, field] = btn.getAttribute('data-faccafe').split('|');
+    const target = communityCafes.find(c => c.id === cid);
+    if (!target) return;
+    const updated = Object.assign({}, target, { [field]: nextFac(target[field] || '?') });
+    await upsertCommunityCafe(updated);
+    showToast(`${maskUserLabel()}님 확인으로 업데이트됐어요`);
+  });
+
   setMainTab('log', false);
 
   captureInviteFromUrl();
