@@ -904,6 +904,7 @@ details.set[open] summary::after{content:"－"}
   <div class="authcard">
     <h2>🔒 우리 아기 루틴 로그인</h2>
     <p class="sub" style="margin:0">카카오·구글로 3초 만에 로그인하고 <b>초대 코드</b>로 아내·남편과 실시간 공유해요.</p>
+    <div id="inviteBanner" hidden style="background:color-mix(in srgb,var(--d-self) 12%,var(--card));border:1px solid color-mix(in srgb,var(--d-self) 35%,transparent);color:var(--d-self);border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700">💌 가족 초대 링크로 접속했어요! 로그인하면 자동으로 연결돼요.</div>
     <div class="oauthbtns">
       <button type="button" class="btn kakao" id="kakaoLoginBtn">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#191600" d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.87 5.31 4.68 6.72l-1.19 4.38c-.1.36.3.65.62.44l5.2-3.44c.23.02.46.03.69.03 5.52 0 10-3.58 10-8.13C22 6.58 17.52 3 12 3z"/></svg>
@@ -951,7 +952,8 @@ details.set[open] summary::after{content:"－"}
           <b id="inviteCodeVal" style="font-size:18px;letter-spacing:.14em;color:var(--d-self)">------</b>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn sm pri" id="copyInviteBtn">📋 초대 코드 복사</button>
+          <button type="button" class="btn sm pri" id="shareInviteLinkBtn">🔗 초대 링크 보내기</button>
+          <button type="button" class="btn sm" id="copyInviteBtn">📋 코드 복사</button>
           <button type="button" class="btn sm" id="syncPullBtn">지금 새로고침</button>
         </div>
         <p style="margin:0;font-size:11.5px;color:var(--muted)" id="memberListText">공유 멤버 불러오는 중…</p>
@@ -1505,6 +1507,32 @@ details.set[open] summary::after{content:"－"}
   const DEFAULT_SB_URL = 'https://wzrigvepegsfnajnqave.supabase.co';
   const DEFAULT_SB_ANON_KEY = 'sb_publishable_bOijY6xfykU0mhJ7ahQcyQ_zbrWl4S2';
   const SB_CFG_KEY = 'kid_routine_sb_cfg_v1';
+  const PENDING_INVITE_KEY = 'kid_routine_pending_invite_v1';
+
+  function captureInviteFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const code = (params.get('invite') || '').trim().toUpperCase();
+      if (code && code.length >= 4) {
+        localStorage.setItem(PENDING_INVITE_KEY, code);
+        const banner = document.getElementById('inviteBanner');
+        if (banner) {
+          banner.textContent = `💌 가족 초대 링크(${code})로 접속했어요! 로그인하면 자동으로 연결돼요.`;
+          banner.hidden = false;
+        }
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      } else {
+        const saved = localStorage.getItem(PENDING_INVITE_KEY);
+        const banner = document.getElementById('inviteBanner');
+        if (saved && banner) {
+          banner.textContent = `💌 가족 초대 링크(${saved})로 접속했어요! 로그인하면 자동으로 연결돼요.`;
+          banner.hidden = false;
+        }
+      }
+    } catch (e) {}
+  }
   let sbClient = null;
   let sbUser = null;
   let activeFamilyId = null;
@@ -1670,6 +1698,21 @@ details.set[open] summary::after{content:"－"}
       document.getElementById('authGate').hidden = true;
       updateSyncPill('🔄 가족방 연결 중…', true);
       await ensureFamilyRoom();
+      let pendingCode = '';
+      try { pendingCode = (localStorage.getItem(PENDING_INVITE_KEY) || '').trim().toUpperCase(); } catch (e) {}
+      if (pendingCode) {
+        try {
+          if (pendingCode !== activeInviteCode) {
+            const { data: joined, error: jErr } = await sbClient.rpc('join_family_by_code', { p_code: pendingCode });
+            if (!jErr && joined && joined.length) {
+              activeFamilyId = joined[0].family_id;
+              activeInviteCode = joined[0].invite_code || pendingCode;
+              showToast('초대 링크로 가족 방에 자동 합류했어요!');
+            }
+          }
+        } catch (e) {}
+        try { localStorage.removeItem(PENDING_INVITE_KEY); } catch (e) {}
+      }
       await pullFromCloud();
       subscribeCloud();
       const codeEl = document.getElementById('inviteCodeVal');
@@ -2887,6 +2930,27 @@ details.set[open] summary::after{content:"－"}
     }
   });
 
+  document.getElementById('shareInviteLinkBtn').addEventListener('click', async () => {
+    if (!activeInviteCode) return;
+    const inviteUrl = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(activeInviteCode)}`;
+    const shareText = `우리 아기 오늘 루틴에 함께 참여해요! 링크를 눌러 로그인하면 자동으로 연결돼요.`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: '우리 아기의 오늘 루틴 초대', text: shareText, url: inviteUrl });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inviteUrl)
+        .then(() => showToast('초대 링크를 복사했어요! 카톡으로 보내주세요'))
+        .catch(() => fallbackCopy(inviteUrl));
+    } else {
+      fallbackCopy(inviteUrl);
+    }
+  });
+
   document.getElementById('copyInviteBtn').addEventListener('click', () => {
     if (!activeInviteCode) return;
     const txt = activeInviteCode;
@@ -2986,6 +3050,7 @@ details.set[open] summary::after{content:"－"}
     updateSyncPill('🔒 로그인 필요', false);
   });
 
+  captureInviteFromUrl();
   renderAll();
   initSupabase();
 })();
