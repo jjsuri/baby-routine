@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F1F5F3">
-<link rel="manifest" href="manifest.webmanifest">
 <title>우리 아기의 오늘 루틴</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=x9ekuwx2u6&submodules=geocoder"></script>
@@ -4601,19 +4600,100 @@ details.set[open] summary::after{content:"－"}
     }
   }
 
-  function geocodeAddress(query) {
+  function cleanAddressCandidates(raw, regionHint) {
+    const out = [];
+    const push = s => {
+      const t = (s || '').replace(/\s+/g, ' ').trim();
+      if (t && t.length >= 4 && !out.includes(t)) out.push(t);
+    };
+    if (!raw) return out;
+    // 1) 괄호·대괄호·층/호수/동 부가설명 제거
+    let stripped = String(raw)
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\[[^\]]*\]/g, ' ')
+      .replace(/,/g, ' ')
+      .replace(/(지하\s*\d+층|\d+층|B\d+층?|\d+호|[A-Z가-힣]동\s*\d+호)/gi, ' ')
+      .replace(/\s+/g, ' ').trim();
+    // 2) 핵심 도로명/지번 패턴 추출 (예: 경기 화성시 동탄대로5길 15)
+    const roadMatch = stripped.match(/((?:서울|경기|인천|부산|대구|광주|대전|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주|충청|전라|경상)[^\r\n]*?(?:대로|로|길)\s*\d+(?:-\d+)?)/);
+    if (roadMatch) push(roadMatch[1]);
+    const lotMatch = stripped.match(/((?:서울|경기|인천|부산|대구|광주|대전|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주|충청|전라|경상)[^\r\n]*?(?:동|읍|면|리|가)\s*\d+(?:-\d+)?)/);
+    if (lotMatch) push(lotMatch[1]);
+    // 3) 시/도 없이 도로명+번지만 있는 경우
+    const shortRoad = stripped.match(/([가-힣0-9]+(?:대로|로|길)\s*\d+(?:-\d+)?)/);
+    if (shortRoad) {
+      if (regionHint) push(`${regionHint} ${shortRoad[1]}`);
+      push(shortRoad[1]);
+    }
+    push(stripped);
+    if (regionHint && !stripped.includes(regionHint.split(' ')[0])) {
+      push(`${regionHint} ${stripped}`);
+    }
+    push(raw);
+    return out;
+  }
+
+  function naverGeocodeOnce(query, nearCenter) {
     return new Promise(resolve => {
       if (!query || !window.naver || !window.naver.maps || !window.naver.maps.Service || !window.naver.maps.Service.geocode) {
         resolve(null);
         return;
       }
-      window.naver.maps.Service.geocode({ query }, (status, res) => {
+      const opts = { query };
+      if (nearCenter && nearCenter[0] && nearCenter[1]) {
+        opts.coordinate = new window.naver.maps.LatLng(nearCenter[0], nearCenter[1]);
+      }
+      window.naver.maps.Service.geocode(opts, (status, res) => {
         if (status !== window.naver.maps.Service.Status.OK) { resolve(null); return; }
-        const item = res && res.v2 && res.v2.addresses && res.v2.addresses[0];
-        if (!item) { resolve(null); return; }
-        resolve({ lat: Number(item.y), lng: Number(item.x), road: item.roadAddress || item.jibunAddress || '' });
+        const list = (res && res.v2 && res.v2.addresses) || [];
+        if (!list.length) { resolve(null); return; }
+        let best = list[0];
+        if (nearCenter && list.length > 1) {
+          best = list.slice().sort((a, b) =>
+            calcDistKm(nearCenter[0], nearCenter[1], Number(a.y), Number(a.x)) -
+            calcDistKm(nearCenter[0], nearCenter[1], Number(b.y), Number(b.x))
+          )[0];
+        }
+        const lat = Number(best.y), lng = Number(best.x);
+        if (!lat || !lng || isNaN(lat) || isNaN(lng)) { resolve(null); return; }
+        resolve({ lat, lng, road: best.roadAddress || best.jibunAddress || '' });
       });
     });
+  }
+
+  async function nominatimGeocodeOnce(query) {
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=kr&limit=1&q=${encodeURIComponent(query)}`;
+      const res = await fetch(url, { headers: { 'Accept-Language': 'ko' } });
+      if (!res.ok) return null;
+      const arr = await res.json();
+      if (!Array.isArray(arr) || !arr.length) return null;
+      const lat = Number(arr[0].lat), lng = Number(arr[0].lon);
+      if (!lat || !lng || isNaN(lat) || isNaN(lng)) return null;
+      return { lat, lng, road: '' };
+    } catch (e) { return null; }
+  }
+
+  async function geocodeAddress(query, nearCenter, maxKm) {
+    const candidates = cleanAddressCandidates(query, activeRegion);
+    for (const q of candidates) {
+      const g = await naverGeocodeOnce(q, nearCenter);
+      if (g && g.lat >= 33 && g.lat <= 39 && g.lng >= 124 && g.lng <= 132) {
+        if (!nearCenter || !maxKm || calcDistKm(nearCenter[0], nearCenter[1], g.lat, g.lng) <= maxKm) {
+          return g;
+        }
+      }
+    }
+    // 네이버 지오코딩 실패 시 무료 OpenStreetMap 주소 검색 폴백
+    for (const q of candidates.slice(0, 2)) {
+      const g = await nominatimGeocodeOnce(q);
+      if (g && g.lat >= 33 && g.lat <= 39 && g.lng >= 124 && g.lng <= 132) {
+        if (!nearCenter || !maxKm || calcDistKm(nearCenter[0], nearCenter[1], g.lat, g.lng) <= maxKm) {
+          return g;
+        }
+      }
+    }
+    return null;
   }
 
   function reverseGeocodeCoords(lat, lng) {
@@ -4722,9 +4802,12 @@ details.set[open] summary::after{content:"－"}
         if (error) showToast('공유 DB 테이블 설정 전이라 이 기기에 임시 저장했어요');
       } catch (e) {}
     }
+    const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
+    const rowWithDist = Object.assign({}, row, { _dist: calcDistKm(cLat, cLng, Number(row.lat), Number(row.lng)) });
     const idx = communityCafes.findIndex(x => x.id === row.id);
-    if (idx >= 0) communityCafes[idx] = row;
-    else communityCafes.unshift(row);
+    if (idx >= 0) communityCafes[idx] = rowWithDist;
+    else communityCafes.unshift(rowWithDist);
+    communityCafes.sort((a, b) => (a._dist ?? 999) - (b._dist ?? 999));
     renderCafeList();
     renderCafeMarkers();
   }
@@ -4745,7 +4828,7 @@ details.set[open] summary::after{content:"－"}
       return `
         <li class="cafeitem">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-            <b>☕ ${esc(c.name)}</b>
+            <button type="button" class="linkbtn" data-focuscafe="${c.id}" style="font-size:14.5px;font-weight:800;color:var(--ink);padding:0;text-align:left">☕ ${esc(c.name)}</button>
             <span style="display:inline-flex;align-items:center;gap:5px">
               ${c._dist !== null && c._dist !== undefined ? `<span class="distpill">📍 ${fmtDist(c._dist)}</span>` : ''}
               ${c.address ? `<span style="font-size:11.5px;color:var(--muted)">${esc(c.address)}</span>` : ''}
@@ -4760,6 +4843,8 @@ details.set[open] summary::after{content:"－"}
           <div class="cafefoot">
             <span>최근 확인: ${esc(c.updated_by_masked || 'AI 추정')}${upd ? ' · ' + upd : ''}</span>
             <span class="cafelinks">
+              <button type="button" class="linkbtn" data-fixloc="${c.id}" style="font-size:11.5px;padding:0;color:var(--d-cog)">📍 위치 수정</button>
+              <button type="button" class="linkbtn" data-delcafe="${c.id}" style="font-size:11.5px;padding:0;color:var(--muted)">삭제</button>
               <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버지도 ↗</a>
               <a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵 ↗</a>
             </span>
@@ -4933,32 +5018,48 @@ details.set[open] summary::after{content:"－"}
     btn.disabled = true; btn.textContent = '조사 중…';
     try {
       const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
-      const prompt = `기준 위치 "${activeRegion}"(위도 ${cLat.toFixed(4)}, 경도 ${cLng.toFixed(4)})에서 **반경 ${cafeRadiusKm}km 이내**의 아기 동반 가능한 분위기 좋은 카페(분좋카) 5곳을 웹 검색으로 찾아 아래 JSON으로만 답하세요. 행정동 이름에 얽매이지 말고 실제 거리가 ${cafeRadiusKm}km 이내인 인근 인기 분좋카를 모두 포함하고, 정확한 도로명 주소를 적어주세요. 아기의자(highchair), 수유실(nursing_room), 기저귀갈이대(changing_table)는 후기 확인 시 "O", 없음 확인 시 "X", 불확실 시 "?"로 표기하세요.
-{"cafes":[{"name":"카페명","address":"정확한 도로명 또는 지번 주소","lat":${cLat.toFixed(4)},"lng":${cLng.toFixed(4)},"highchair":"O|X|?","nursing_room":"O|X|?","changing_table":"O|X|?","note":"아기 동반 포인트 한 줄"}]}`;
+      const prompt = `기준 위치 "${activeRegion}"(위도 ${cLat.toFixed(4)}, 경도 ${cLng.toFixed(4)})에서 **반경 ${cafeRadiusKm}km 이내**의 아기 동반 가능한 분위기 좋은 카페(분좋카) 6곳을 웹 검색으로 찾아 아래 JSON으로만 답하세요.
+중요: address에는 층수·호수·건물명·괄호 설명을 빼고 **순수한 공식 도로명 주소**만 적으세요 (예: "경기도 화성시 동탄대로5길 15"). 행정동 이름에 얽매이지 말고 실제 거리가 ${cafeRadiusKm}km 이내인 인근 인기 분좋카를 모두 포함하세요. 아기의자(highchair), 수유실(nursing_room), 기저귀갈이대(changing_table)는 후기 확인 시 "O", 없음 확인 시 "X", 불확실 시 "?"로 표기하세요.
+{"cafes":[{"name":"카페명","address":"경기도 화성시 도로명 번지","highchair":"O|X|?","nursing_room":"O|X|?","changing_table":"O|X|?","note":"아기 동반 포인트 한 줄"}]}`;
       const data = await callUserGeminiSearch(key, prompt);
       const found = Array.isArray(data.cafes) ? data.cafes : [];
       if (!found.length) {
         showToast('검색된 분좋카가 없어요. 동네 이름을 바꿔 시도해 보세요');
       } else {
+        let addedCount = 0;
+        let skippedCount = 0;
+        const maxSearchKm = Math.max(cafeRadiusKm * 1.35, cafeRadiusKm + 1.5);
         for (const cf of found) {
           if (!cf.name) continue;
           const dup = communityCafes.find(x => x.name === cf.name);
-          if (!dup) {
-            const geo = await geocodeAddress(cf.address || `${activeRegion} ${cf.name}`);
-            await upsertCommunityCafe({
-              region: activeRegion,
-              name: cf.name,
-              address: (geo && geo.road) || cf.address || '',
-              lat: (geo && geo.lat) || Number(cf.lat) || cLat,
-              lng: (geo && geo.lng) || Number(cf.lng) || cLng,
-              highchair: ['O','X','?'].includes(cf.highchair) ? cf.highchair : '?',
-              nursing_room: ['O','X','?'].includes(cf.nursing_room) ? cf.nursing_room : '?',
-              changing_table: ['O','X','?'].includes(cf.changing_table) ? cf.changing_table : '?',
-              note: cf.note || ''
-            });
+          if (dup) continue;
+          // 1차: AI가 찾아준 도로명 주소 지오코딩 (AI 추측 좌표는 절대 사용하지 않음)
+          let geo = await geocodeAddress(cf.address, [cLat, cLng], maxSearchKm);
+          if (!geo) {
+            geo = await geocodeAddress(`${activeRegion} ${cf.name}`, [cLat, cLng], maxSearchKm);
           }
+          if (!geo) {
+            skippedCount++;
+            continue;
+          }
+          await upsertCommunityCafe({
+            region: activeRegion,
+            name: cf.name,
+            address: geo.road || cf.address || '',
+            lat: geo.lat,
+            lng: geo.lng,
+            highchair: ['O','X','?'].includes(cf.highchair) ? cf.highchair : '?',
+            nursing_room: ['O','X','?'].includes(cf.nursing_room) ? cf.nursing_room : '?',
+            changing_table: ['O','X','?'].includes(cf.changing_table) ? cf.changing_table : '?',
+            note: cf.note || ''
+          });
+          addedCount++;
         }
-        showToast(`${found.length}곳의 분좋카를 지도에 반영했어요!`);
+        if (addedCount > 0) {
+          showToast(`정확한 위치가 확인된 분좋카 ${addedCount}곳을 지도에 반영했어요!${skippedCount ? ` (주소 미확인 ${skippedCount}곳 제외)` : ''}`);
+        } else {
+          showToast('주소 확인이 안 되거나 반경 밖인 카페만 검색됐어요. 반경을 넓혀 다시 시도해 보세요');
+        }
       }
     } catch (err) {
       showToast('검색 실패: ' + (err && err.message ? err.message.slice(0, 60) : 'AI 키 확인'));
@@ -4977,14 +5078,18 @@ details.set[open] summary::after{content:"－"}
     const name = document.getElementById('cfNameIn').value.trim();
     if (!name) return;
     const addrInput = document.getElementById('cfAddrIn').value.trim();
-    const geo = await geocodeAddress(addrInput || `${activeRegion} ${name}`);
     const base = activeCenter || REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
+    const geo = await geocodeAddress(addrInput || `${activeRegion} ${name}`, base, 50);
+    if (!geo) {
+      showToast('주소를 지도에서 못 찾았어요. 도로명 주소(예: 화성시 동탄대로 123)로 입력해 주세요');
+      return;
+    }
     await upsertCommunityCafe({
       region: activeRegion,
       name,
-      address: addrInput || (geo && geo.road) || '',
-      lat: geo ? geo.lat : (base[0] + (Math.random() - 0.5) * 0.008),
-      lng: geo ? geo.lng : (base[1] + (Math.random() - 0.5) * 0.008),
+      address: geo.road || addrInput || '',
+      lat: geo.lat,
+      lng: geo.lng,
       highchair: document.getElementById('cfChairIn').value,
       nursing_room: document.getElementById('cfNurseIn').value,
       changing_table: document.getElementById('cfDiaperIn').value,
@@ -4996,6 +5101,101 @@ details.set[open] summary::after{content:"－"}
   });
 
   document.getElementById('cafeList').addEventListener('click', async e => {
+    const focusBtn = e.target.closest('[data-focuscafe]');
+    if (focusBtn) {
+      const cid = focusBtn.getAttribute('data-focuscafe');
+      const idx = communityCafes.findIndex(c => c.id === cid);
+      if (idx >= 0 && cafeMapInst && window.naver && window.naver.maps) {
+        const c = communityCafes[idx];
+        const pos = new window.naver.maps.LatLng(Number(c.lat), Number(c.lng));
+        cafeMapInst.setCenter(pos);
+        cafeMapInst.setZoom(16);
+        const mk = naverMarkers[idx];
+        if (mk && naverInfoWin) {
+          const fac = `🪑${c.highchair || '?'} · 🤱${c.nursing_room || '?'} · 🧷${c.changing_table || '?'}`;
+          naverInfoWin.setContent(`<div style="padding:8px 10px;font-size:12.5px;line-height:1.45;color:#1E2830"><b>☕ ${esc(c.name)}</b><br>${fac}${c.note ? '<br><span style="color:#5D6C75">' + esc(c.note) + '</span>' : ''}</div>`);
+          naverInfoWin.open(cafeMapInst, mk);
+        }
+        document.getElementById('cafeMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
+
+    const fixBtn = e.target.closest('[data-fixloc]');
+    if (fixBtn) {
+      const cid = fixBtn.getAttribute('data-fixloc');
+      const target = communityCafes.find(c => c.id === cid);
+      const li = fixBtn.closest('.cafeitem');
+      if (!target || !li) return;
+      const existing = li.querySelector('.fixlocbox');
+      if (existing) { existing.remove(); return; }
+      const box = document.createElement('div');
+      box.className = 'fixlocbox';
+      box.style.cssText = 'display:flex;gap:6px;margin-top:8px;align-items:center';
+      box.innerHTML = `<input class="field" value="${esc(target.address || '')}" placeholder="정확한 도로명 주소 (예: 화성시 동탄대로 123)" style="flex:1;padding:7px 9px;font-size:12.5px"><button type="button" class="btn pri sm" data-savefix="${cid}">저장</button>`;
+      li.appendChild(box);
+      const inp = box.querySelector('input');
+      if (inp) inp.focus();
+      return;
+    }
+
+    const saveFixBtn = e.target.closest('[data-savefix]');
+    if (saveFixBtn) {
+      const cid = saveFixBtn.getAttribute('data-savefix');
+      const target = communityCafes.find(c => c.id === cid);
+      const box = saveFixBtn.closest('.fixlocbox');
+      const inp = box && box.querySelector('input');
+      if (!target || !inp) return;
+      const newAddr = inp.value.trim();
+      if (!newAddr) { showToast('도로명 주소를 입력해 주세요'); return; }
+      saveFixBtn.disabled = true; saveFixBtn.textContent = '확인 중…';
+      const geo = await geocodeAddress(newAddr, activeCenter, 50);
+      if (!geo) {
+        saveFixBtn.disabled = false; saveFixBtn.textContent = '저장';
+        showToast('해당 주소를 네이버 지도에서 찾지 못했어요. 도로명 + 번지를 확인해 주세요');
+        return;
+      }
+      await upsertCommunityCafe(Object.assign({}, target, {
+        address: geo.road || newAddr,
+        lat: geo.lat,
+        lng: geo.lng
+      }));
+      showToast(`"${target.name}" 위치를 정확하게 수정했어요!`);
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-delcafe]');
+    if (delBtn) {
+      const cid = delBtn.getAttribute('data-delcafe');
+      const target = communityCafes.find(c => c.id === cid);
+      if (!target) return;
+      if (delBtn.getAttribute('data-armed') !== '1') {
+        delBtn.setAttribute('data-armed', '1');
+        delBtn.textContent = '한 번 더 누르면 삭제';
+        delBtn.style.color = 'var(--stamp)';
+        setTimeout(() => {
+          if (delBtn && delBtn.isConnected) {
+            delBtn.removeAttribute('data-armed');
+            delBtn.textContent = '삭제';
+            delBtn.style.color = 'var(--muted)';
+          }
+        }, 3500);
+        return;
+      }
+      communityCafes = communityCafes.filter(c => c.id !== cid);
+      try {
+        const allLocal = JSON.parse(localStorage.getItem(LOCAL_CAFES_KEY) || '[]');
+        localStorage.setItem(LOCAL_CAFES_KEY, JSON.stringify(allLocal.filter(x => x.id !== cid)));
+      } catch (err) {}
+      if (sbClient && sbUser) {
+        try { await sbClient.from('community_cafes').delete().eq('id', cid); } catch (err) {}
+      }
+      renderCafeList();
+      renderCafeMarkers();
+      showToast(`"${target.name}"을 삭제했어요`);
+      return;
+    }
+
     const btn = e.target.closest('[data-faccafe]');
     if (!btn) return;
     const [cid, field] = btn.getAttribute('data-faccafe').split('|');
