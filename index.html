@@ -939,10 +939,10 @@ details.set[open] summary::after{content:"－"}
 <div class="modalbg" id="syncModalBg" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
     <div class="modalhead">
-      <h3 id="syncModalTitle">☁️ 부부 실시간 동기화 (Supabase)</h3>
+      <h3 id="syncModalTitle">👨‍👩‍👦 가족 공유 · 실시간 동기화</h3>
       <button type="button" class="iconbtn" id="closeSyncModal" aria-label="닫기">✕</button>
     </div>
-    <p class="sub" style="margin:0" id="syncStatusDesc">Supabase 프로젝트 URL과 Anon Key를 입력하면 엄마·아빠 폰이 실시간으로 자동 동기화돼요.</p>
+    <p class="sub" style="margin:0" id="syncStatusDesc">초대 코드를 공유하면 엄마·아빠 폰의 도장·수유·이유식 기록이 실시간으로 자동 동기화돼요.</p>
     <div id="syncLoggedInBox" hidden style="display:flex;flex-direction:column;gap:10px">
       <p style="margin:0;font-size:13.5px;font-weight:700" id="syncUserText"></p>
       <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
@@ -964,7 +964,7 @@ details.set[open] summary::after{content:"－"}
         <button type="button" class="btn sm danger" id="syncLogoutBtn">로그아웃</button>
       </div>
     </div>
-    <details id="syncAdvDetails">
+    <details id="syncAdvDetails" hidden>
       <summary style="font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;padding:4px 0">고급 서버 설정 (이미 연결됨)</summary>
       <form id="syncCfgForm" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
         <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--muted)">
