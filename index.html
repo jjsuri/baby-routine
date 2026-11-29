@@ -964,20 +964,23 @@ details.set[open] summary::after{content:"－"}
         <button type="button" class="btn sm danger" id="syncLogoutBtn">로그아웃</button>
       </div>
     </div>
-    <form id="syncCfgForm" style="display:flex;flex-direction:column;gap:8px">
-      <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--muted)">
-        Supabase Project URL
-        <input class="field" type="url" id="sbUrlIn" placeholder="https://xxxx.supabase.co">
-      </label>
-      <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--muted)">
-        Supabase Anon Key
-        <input class="field" type="text" id="sbKeyIn" placeholder="eyJhbGciOi...">
-      </label>
-      <div class="modalbtns">
-        <button type="button" class="btn" id="cancelSyncBtn">닫기</button>
-        <button type="submit" class="btn pri">연결 및 로그인</button>
-      </div>
-    </form>
+    <details id="syncAdvDetails">
+      <summary style="font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;padding:4px 0">고급 서버 설정 (이미 연결됨)</summary>
+      <form id="syncCfgForm" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+        <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--muted)">
+          Supabase Project URL
+          <input class="field" type="url" id="sbUrlIn" placeholder="https://xxxx.supabase.co">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--muted)">
+          Supabase Anon Key
+          <input class="field" type="text" id="sbKeyIn" placeholder="eyJhbGciOi...">
+        </label>
+        <div class="modalbtns">
+          <button type="button" class="btn" id="cancelSyncBtn">닫기</button>
+          <button type="submit" class="btn pri">연결 및 로그인</button>
+        </div>
+      </form>
+    </details>
   </div>
 </div>
 
@@ -1657,12 +1660,28 @@ details.set[open] summary::after{content:"－"}
       .subscribe();
   }
 
+  let sessionEntering = false;
   async function enterFamilySession(user) {
-    sbUser = user;
-    document.getElementById('authGate').hidden = true;
-    await ensureFamilyRoom();
-    await pullFromCloud();
-    subscribeCloud();
+    if (!user || sessionEntering) return;
+    if (sbUser && sbUser.id === user.id && activeFamilyId) return;
+    sessionEntering = true;
+    try {
+      sbUser = user;
+      document.getElementById('authGate').hidden = true;
+      updateSyncPill('🔄 가족방 연결 중…', true);
+      await ensureFamilyRoom();
+      await pullFromCloud();
+      subscribeCloud();
+      const codeEl = document.getElementById('inviteCodeVal');
+      if (codeEl) codeEl.textContent = activeInviteCode || '------';
+      await refreshMembersText();
+    } catch (e) {
+      updateSyncPill('⚠️ 가족방 연결 오류', false);
+      const memEl = document.getElementById('memberListText');
+      if (memEl) memEl.textContent = '연결 오류: ' + (e && e.message ? e.message : '새로고침해 주세요');
+    } finally {
+      sessionEntering = false;
+    }
   }
 
   async function initSupabase() {
@@ -1673,9 +1692,9 @@ details.set[open] summary::after{content:"－"}
     }
     try {
       sbClient = window.supabase.createClient(cfg.url, cfg.key);
-      sbClient.auth.onAuthStateChange(async (event, session) => {
-        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session && session.user && (!sbUser || sbUser.id !== session.user.id)) {
-          await enterFamilySession(session.user);
+      sbClient.auth.onAuthStateChange((event, session) => {
+        if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session && session.user) {
+          setTimeout(() => { enterFamilySession(session.user); }, 0);
         }
       });
       const { data: { session } } = await sbClient.auth.getSession();
@@ -2949,9 +2968,13 @@ details.set[open] summary::after{content:"－"}
     await initSupabase();
   });
   document.getElementById('syncPullBtn').addEventListener('click', async () => {
+    if (sbUser && !activeFamilyId) {
+      await ensureFamilyRoom();
+      document.getElementById('inviteCodeVal').textContent = activeInviteCode || '------';
+      await refreshMembersText();
+    }
     await pullFromCloud();
-    closeSyncModal();
-    showToast('최신 기록을 불러왔어요');
+    showToast('최신 기록과 초대 코드를 불러왔어요');
   });
   document.getElementById('syncLogoutBtn').addEventListener('click', async () => {
     if (sbClient) {
