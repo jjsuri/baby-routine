@@ -212,7 +212,7 @@ details.set[open] summary::after{content:"－"}
   background:var(--soft);color:var(--muted);font-variant-numeric:tabular-nums;
 }
 .goalbadge.ok{background:color-mix(in srgb,var(--d-self) 15%,transparent);color:var(--d-self)}
-.feedgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.feedgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .fbox{
   background:var(--bg);border:1px solid var(--line);border-radius:13px;
   padding:10px;display:flex;flex-direction:column;gap:6px;
@@ -247,6 +247,19 @@ details.set[open] summary::after{content:"－"}
 }
 .fslot .fmeta{display:flex;flex-direction:column;min-width:0}
 .fslot .ftime{font-size:10px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.fslot .ftimein{
+  border:none;background:transparent;padding:0;margin:0;
+  font-size:10.5px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums;
+  width:96px;min-height:20px;cursor:pointer;
+}
+.fslot .ftimein:focus{outline:1.5px solid var(--acc);border-radius:4px;background:var(--bg);color:var(--ink)}
+.fstep .fnum{
+  width:52px;height:26px;border:1px solid var(--line);border-radius:6px;
+  background:var(--bg);color:var(--ink);text-align:center;font-size:12px;font-weight:700;
+  font-variant-numeric:tabular-nums;padding:0 2px;
+}
+.fstep .fnum::-webkit-inner-spin-button,.fstep .fnum::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.fstep .funit{font-size:10.5px;color:var(--muted);font-weight:600;margin-right:1px}
 .fquickadd{
   border:1px dashed var(--line);background:transparent;color:var(--muted);
   border-radius:9px;padding:4px 8px;font-size:11.5px;font-weight:700;width:100%;margin-top:2px;
@@ -1025,6 +1038,46 @@ details.set[open] summary::after{content:"－"}
       <div class="modalbtns">
         <button type="button" class="btn" id="cancelAddKidBtn">닫기</button>
         <button type="submit" class="btn pri">추가하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 수면 기록 수정 모달 -->
+<div class="modalbg" id="editSleepModalBg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editSleepTitle">
+    <div class="modalhead">
+      <h3 id="editSleepTitle">😴 수면 기록 수정</h3>
+      <button type="button" class="iconbtn" id="closeEditSleepModal" aria-label="닫기">✕</button>
+    </div>
+    <form id="editSleepForm" style="display:flex;flex-direction:column;gap:10px">
+      <input type="hidden" id="editSleepId">
+      <div style="display:grid;grid-template-columns:100px 1fr;gap:8px">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted)">
+          종류
+          <select class="field" id="editSleepKind">
+            <option value="nap">☀️ 낮잠</option>
+            <option value="night">🌙 밤잠</option>
+          </select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted)">
+          이름 (선택)
+          <input class="field" id="editSleepLabel" placeholder="예: 낮잠 1, 밤잠" maxlength="16">
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted)">
+          잠든 시각
+          <input class="field" type="time" id="editSleepStart" required>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted)">
+          깬 시각 (자는 중이면 비움)
+          <input class="field" type="time" id="editSleepEnd">
+        </label>
+      </div>
+      <div class="modalbtns">
+        <button type="button" class="btn" id="cancelEditSleepBtn">닫기</button>
+        <button type="submit" class="btn pri">수정 저장</button>
       </div>
     </form>
   </div>
@@ -2513,11 +2566,11 @@ details.set[open] summary::after{content:"－"}
         <div class="fslot">
           <div class="fmeta">
             <span>${esc(sl.label)}</span>
-            ${tStr ? `<span class="ftime">${tStr}</span>` : ''}
+            <input type="time" class="ftimein" value="${esc(tStr)}" data-ftime="${sl.id}" aria-label="${esc(sl.label)} 기록 시각">
           </div>
           <span class="fstep">
             <button type="button" data-fadj="${sl.id}|-${step}" aria-label="${esc(sl.label)} 줄이기">−</button>
-            <span style="min-width:38px;text-align:center">${val}${unit}</span>
+            <input type="number" class="fnum" min="0" max="500" step="5" value="${val}" data-fnum="${sl.id}" inputmode="numeric" aria-label="${esc(sl.label)} 양 직접 입력"><span class="funit">${unit}</span>
             <button type="button" data-fadj="${sl.id}|${step}" aria-label="${esc(sl.label)} 늘리기">＋</button>
             <button type="button" data-fset="${sl.id}|${sl.def}" title="${sl.def}${unit} 바로 채우기" style="width:auto;padding:0 5px;font-size:10.5px">${sl.def}</button>
             ${isExtra ? `<button type="button" data-delextra="${sl.id}" title="오늘 임시 항목 삭제" style="color:var(--stamp)">✕</button>` : ''}
@@ -2628,6 +2681,7 @@ details.set[open] summary::after{content:"－"}
             </div>
             <div class="sacts">
               ${!s.end ? `<button type="button" class="btn sm" data-wakesleep="${s.id}" style="min-height:28px;padding:2px 8px;font-size:11.5px">기상</button>` : ''}
+              <button type="button" class="rdel" data-editsleep="${s.id}" aria-label="수면 시각 수정" title="수정">✏️</button>
               <button type="button" class="rdel" data-delsleep="${s.id}" aria-label="삭제">✕</button>
             </div>
           </li>
@@ -3334,6 +3388,32 @@ details.set[open] summary::after{content:"－"}
     showToast(`"${label}" 항목을 기본 방식에 추가했어요`);
   });
 
+  document.getElementById('feedCard').addEventListener('change', e => {
+    const numId = e.target.getAttribute('data-fnum');
+    if (numId) {
+      const f = getFeed(viewDate);
+      const val = Math.max(0, Math.min(500, Number(e.target.value) || 0));
+      f.vals[numId] = val;
+      if (val > 0 && !f.times[numId]) f.times[numId] = nowHHMM();
+      if (val === 0) delete f.times[numId];
+      saveState();
+      renderFeedCard();
+      renderSinceBar();
+      renderCalendar();
+      return;
+    }
+    const timeId = e.target.getAttribute('data-ftime');
+    if (timeId) {
+      const f = getFeed(viewDate);
+      const tVal = (e.target.value || '').trim();
+      if (tVal) f.times[timeId] = tVal;
+      else delete f.times[timeId];
+      saveState();
+      renderSinceBar();
+      showToast('기록 시각을 수정했어요');
+    }
+  });
+
   document.getElementById('feedCard').addEventListener('click', e => {
     const presetBtn = e.target.closest('[data-fpreset]');
     if (presetBtn) {
@@ -3449,6 +3529,20 @@ details.set[open] summary::after{content:"－"}
       }
       return;
     }
+    const editBtn = e.target.closest('[data-editsleep]');
+    if (editBtn) {
+      const sid = editBtn.getAttribute('data-editsleep');
+      const item = getDaySleeps(viewDate).find(x => x.id === sid);
+      if (item) {
+        document.getElementById('editSleepId').value = item.id;
+        document.getElementById('editSleepKind').value = item.kind === 'night' ? 'night' : 'nap';
+        document.getElementById('editSleepLabel').value = item.label || '';
+        document.getElementById('editSleepStart').value = item.start || '';
+        document.getElementById('editSleepEnd').value = item.end || '';
+        document.getElementById('editSleepModalBg').hidden = false;
+      }
+      return;
+    }
     const delBtn = e.target.closest('[data-delsleep]');
     if (delBtn) {
       const sid = delBtn.getAttribute('data-delsleep');
@@ -3459,6 +3553,29 @@ details.set[open] summary::after{content:"－"}
       renderSinceBar();
       renderCalendar();
     }
+  });
+
+  function closeEditSleepModal() { document.getElementById('editSleepModalBg').hidden = true; }
+  document.getElementById('closeEditSleepModal').addEventListener('click', closeEditSleepModal);
+  document.getElementById('cancelEditSleepBtn').addEventListener('click', closeEditSleepModal);
+  document.getElementById('editSleepModalBg').addEventListener('click', e => {
+    if (e.target.id === 'editSleepModalBg') closeEditSleepModal();
+  });
+  document.getElementById('editSleepForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const sid = document.getElementById('editSleepId').value;
+    const item = getDaySleeps(viewDate).find(x => x.id === sid);
+    if (!item) { closeEditSleepModal(); return; }
+    item.kind = document.getElementById('editSleepKind').value;
+    item.label = document.getElementById('editSleepLabel').value.trim();
+    item.start = document.getElementById('editSleepStart').value;
+    item.end = document.getElementById('editSleepEnd').value || '';
+    saveState();
+    closeEditSleepModal();
+    renderSleepCard();
+    renderSinceBar();
+    renderCalendar();
+    showToast('수면 기록을 수정했어요');
   });
 
   // 독서기록
