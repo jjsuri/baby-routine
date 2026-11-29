@@ -122,6 +122,15 @@ h1,h2,h3{font-family:var(--f-disp);font-weight:800;margin:0;letter-spacing:-.025
   font-size:13px;font-weight:700;
 }
 
+.kidbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kidpill{
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;
+  display:inline-flex;align-items:center;gap:5px;min-height:36px;
+}
+.kidpill[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.kidpill.add{border-style:dashed;color:var(--muted);background:transparent}
+.kidpill.add:hover{border-color:var(--ink);color:var(--ink)}
 .daynav{display:flex;align-items:center;gap:8px}
 .dnav{
   border:1.5px solid var(--line);background:var(--card);border-radius:10px;
@@ -612,6 +621,7 @@ details.set[open] summary::after{content:"－"}
       <button class="linkbtn" id="dayToday" type="button" hidden>오늘로</button>
     </div>
 
+    <div class="kidbar" id="kidBar" role="group" aria-label="아이 선택"></div>
     <h1 class="ttl">
       <svg viewBox="0 0 200 200" aria-hidden="true">
         <path d="M41.74 78.8 A62 62 0 0 1 156.19 73.8" fill="none" stroke="var(--morning)" stroke-width="20" stroke-linecap="round"></path>
@@ -642,6 +652,9 @@ details.set[open] summary::after{content:"－"}
         <label for="pmIn" id="pmLabel">오후 시작 시각
           <input class="field" type="time" id="pmIn">
         </label>
+        <div class="full" id="delKidRow" hidden style="display:flex;justify-content:flex-end;padding-top:2px">
+          <button type="button" class="linkbtn" id="delKidBtn" style="color:var(--stamp)">이 아이 프로필 삭제</button>
+        </div>
       </div>
     </details>
   </header>
@@ -857,6 +870,30 @@ details.set[open] summary::after{content:"－"}
     우리 아기의 하루 리듬과 성장 속도에 맞춰 편하게 조절해 보세요.<br>
     모든 기록은 외부 전송 없이 이 기기의 브라우저에만 보관돼요.
   </p>
+</div>
+
+<!-- 새 아이 추가 모달 -->
+<div class="modalbg" id="addKidModalBg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addKidTitle">
+    <div class="modalhead">
+      <h3 id="addKidTitle">👶 아이 프로필 추가</h3>
+      <button type="button" class="iconbtn" id="closeAddKidModal" aria-label="닫기">✕</button>
+    </div>
+    <form id="addKidForm" style="display:flex;flex-direction:column;gap:10px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)">
+        아이 이름 (또는 애칭)
+        <input class="field" id="newKidNameIn" placeholder="예: 이한이, 서연이" maxlength="10" required>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)">
+        생년월일 (월령에 맞춰 루틴 단계가 자동 선택돼요)
+        <input class="field" type="date" id="newKidBirthIn" required>
+      </label>
+      <div class="modalbtns">
+        <button type="button" class="btn" id="cancelAddKidBtn">닫기</button>
+        <button type="submit" class="btn pri">추가하기</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- 책 기록 모달 -->
@@ -1455,34 +1492,92 @@ details.set[open] summary::after{content:"－"}
     return { months: Math.max(0, months), remDays: Math.max(0, remDays), diffDays };
   }
 
-  /* ===== 상태 관리 ===== */
-  function defaultState() {
+  /* ===== 다자녀 지원 상태 관리 ===== */
+  function guessStageFromBirth(birthStr) {
+    const age = calcAgeInfo(birthStr, todayKey());
+    if (age.months < 9) return 'm7';
+    if (age.months < 11) return 'm9';
+    if (age.months < 13) return 'm11';
+    return 'y1';
+  }
+
+  function makeChild(id, name, birth) {
+    const stg = guessStageFromBirth(birth || '2026-04-01');
+    const presetKey = stg === 'm7' ? 'mid_sep' : (stg === 'm9' ? 'late_3' : 'toddler');
+    const p = FEED_PRESETS[presetKey];
     return {
-      name: '우리 아기',
-      birth: '2026-04-01',
-      stage: 'm7',
+      id: id || ('kid_' + Date.now()),
+      name: name || '우리 아기',
+      birth: birth || '2026-04-01',
+      stage: stg,
       timesByStage: {
         m7:  { am: '05:45', pm: '12:00' },
         m9:  { am: '06:00', pm: '12:30' },
         m11: { am: '06:30', pm: '15:30' },
         y1:  { am: '07:00', pm: '16:00' }
       },
-      theme: 'auto',
-      sound: true,
       routinesByStage: JSON.parse(JSON.stringify(DEFAULT_ROUTINES_BY_STAGE)),
       customLib: {},
       feedConfig: {
-        preset: 'mid_sep',
-        milkGoal: 600,
-        solidGoal: 220,
-        hint: FEED_PRESETS.mid_sep.hint,
-        slots: JSON.parse(JSON.stringify(FEED_PRESETS.mid_sep.slots))
+        preset: presetKey,
+        milkGoal: p.milkGoal,
+        solidGoal: p.solidGoal,
+        hint: p.hint,
+        slots: JSON.parse(JSON.stringify(p.slots))
       },
-      stamps: {},      // { 'YYYY-MM-DD': { am: { id: true }, pm: { id: true } } }
-      feeds: {},       // { 'YYYY-MM-DD': { vals: {}, times: {}, extra: [], care: {} } }
-      books: {},       // { 'YYYY-MM-DD': [ { id, title, memo } ] }
-      milestones: {},  // { ms_id: true }
+      stamps: {},
+      feeds: {},
+      books: {},
+      milestones: {},
       milestoneItems: JSON.parse(JSON.stringify(DEFAULT_MILESTONES))
+    };
+  }
+
+  function normalizeChild(raw) {
+    const base = makeChild(raw && raw.id, raw && raw.name, raw && raw.birth);
+    const merged = Object.assign(base, raw || {});
+    merged.timesByStage = Object.assign(base.timesByStage, (raw && raw.timesByStage) || {});
+    merged.routinesByStage = Object.assign(base.routinesByStage, (raw && raw.routinesByStage) || {});
+    merged.feedConfig = Object.assign(base.feedConfig, (raw && raw.feedConfig) || {});
+    if (!merged.stamps) merged.stamps = {};
+    if (!merged.feeds) merged.feeds = {};
+    if (!merged.books) merged.books = {};
+    if (!merged.milestones) merged.milestones = {};
+    if (!merged.customLib) merged.customLib = {};
+    if (!merged.milestoneItems) merged.milestoneItems = JSON.parse(JSON.stringify(DEFAULT_MILESTONES));
+    return merged;
+  }
+
+  function defaultState() {
+    const first = makeChild('kid_1', '우리 아기', '2026-04-01');
+    return {
+      theme: 'auto',
+      sound: true,
+      activeChildId: first.id,
+      children: [first]
+    };
+  }
+
+  function normalizeState(parsed) {
+    const base = defaultState();
+    if (!parsed || typeof parsed !== 'object') return base;
+    // 기존 단일 아기 데이터를 다자녀 구조로 자동 마이그레이션
+    if (!Array.isArray(parsed.children) || !parsed.children.length) {
+      const migrated = normalizeChild(Object.assign({ id: 'kid_1' }, parsed));
+      return {
+        theme: parsed.theme || 'auto',
+        sound: parsed.sound !== undefined ? parsed.sound : true,
+        activeChildId: migrated.id,
+        children: [migrated]
+      };
+    }
+    const kids = parsed.children.map(normalizeChild);
+    const activeId = kids.some(k => k.id === parsed.activeChildId) ? parsed.activeChildId : kids[0].id;
+    return {
+      theme: parsed.theme || 'auto',
+      sound: parsed.sound !== undefined ? parsed.sound : true,
+      activeChildId: activeId,
+      children: kids
     };
   }
 
@@ -1490,16 +1585,19 @@ details.set[open] summary::after{content:"－"}
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
-      const parsed = JSON.parse(raw);
-      const base = defaultState();
-      return Object.assign(base, parsed, {
-        timesByStage: Object.assign(base.timesByStage, parsed.timesByStage || {}),
-        routinesByStage: Object.assign(base.routinesByStage, parsed.routinesByStage || {}),
-        feedConfig: Object.assign(base.feedConfig, parsed.feedConfig || {})
-      });
+      return normalizeState(JSON.parse(raw));
     } catch (e) {
       return defaultState();
     }
+  }
+
+  function curChild() {
+    if (!state.children || !state.children.length) {
+      const c = makeChild('kid_1', '우리 아기', '2026-04-01');
+      state.children = [c];
+      state.activeChildId = c.id;
+    }
+    return state.children.find(c => c.id === state.activeChildId) || state.children[0];
   }
 
   /* ===== Supabase 부부 실시간 동기화 & 로그인 ===== */
@@ -1639,12 +1737,7 @@ details.set[open] summary::after{content:"－"}
       if (error) throw error;
       if (data && data.data && typeof data.data === 'object' && Object.keys(data.data).length) {
         suppressPush = true;
-        const base = defaultState();
-        state = Object.assign(base, data.data, {
-          timesByStage: Object.assign(base.timesByStage, data.data.timesByStage || {}),
-          routinesByStage: Object.assign(base.routinesByStage, data.data.routinesByStage || {}),
-          feedConfig: Object.assign(base.feedConfig, data.data.feedConfig || {})
-        });
+        state = normalizeState(data.data);
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         renderAll();
         suppressPush = false;
@@ -1674,12 +1767,7 @@ details.set[open] summary::after{content:"－"}
         const nextData = payload.new && payload.new.data;
         if (!nextData) return;
         suppressPush = true;
-        const base = defaultState();
-        state = Object.assign(base, nextData, {
-          timesByStage: Object.assign(base.timesByStage, nextData.timesByStage || {}),
-          routinesByStage: Object.assign(base.routinesByStage, nextData.routinesByStage || {}),
-          feedConfig: Object.assign(base.feedConfig, nextData.feedConfig || {})
-        });
+        state = normalizeState(nextData);
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         renderAll();
         suppressPush = false;
@@ -1770,26 +1858,26 @@ details.set[open] summary::after{content:"－"}
   let toastTimer = null;
 
   function stageObj() {
-    return STAGES.find(s => s.id === state.stage) || STAGES[0];
+    return STAGES.find(s => s.id === curChild().stage) || STAGES[0];
   }
   function currentRoutines() {
-    if (!state.routinesByStage[state.stage]) {
-      state.routinesByStage[state.stage] = JSON.parse(JSON.stringify(DEFAULT_ROUTINES_BY_STAGE[state.stage]));
+    if (!curChild().routinesByStage[curChild().stage]) {
+      curChild().routinesByStage[curChild().stage] = JSON.parse(JSON.stringify(DEFAULT_ROUTINES_BY_STAGE[curChild().stage]));
     }
-    return state.routinesByStage[state.stage];
+    return curChild().routinesByStage[curChild().stage];
   }
   function currentTimes() {
-    if (!state.timesByStage[state.stage]) {
+    if (!curChild().timesByStage[curChild().stage]) {
       const st = stageObj();
-      state.timesByStage[state.stage] = { am: st.defAm, pm: st.defPm };
+      curChild().timesByStage[curChild().stage] = { am: st.defAm, pm: st.defPm };
     }
-    return state.timesByStage[state.stage];
+    return curChild().timesByStage[curChild().stage];
   }
   function getFeed(dateKey) {
-    if (!state.feeds[dateKey]) {
-      state.feeds[dateKey] = { vals: {}, times: {}, extra: [], care: {} };
+    if (!curChild().feeds[dateKey]) {
+      curChild().feeds[dateKey] = { vals: {}, times: {}, extra: [], care: {} };
     }
-    const f = state.feeds[dateKey];
+    const f = curChild().feeds[dateKey];
     if (!f.vals) {
       f.vals = {};
       ['m1','m2','m3','s1','s2'].forEach(k => { if (typeof f[k] === 'number') f.vals[k] = f[k]; });
@@ -1801,13 +1889,13 @@ details.set[open] summary::after{content:"－"}
   }
   function getDaySlots(dateKey) {
     const f = getFeed(dateKey);
-    return [...(state.feedConfig.slots || []), ...(f.extra || [])];
+    return [...(curChild().feedConfig.slots || []), ...(f.extra || [])];
   }
   function sumDayFeed(dateKey) {
-    const f = state.feeds[dateKey];
+    const f = curChild().feeds[dateKey];
     if (!f) return { mTot: 0, sTot: 0 };
     const vals = f.vals || f;
-    const allSlots = [...(state.feedConfig.slots || []), ...(f.extra || [])];
+    const allSlots = [...(curChild().feedConfig.slots || []), ...(f.extra || [])];
     const seen = new Set();
     let mTot = 0, sTot = 0;
     allSlots.forEach(sl => {
@@ -1824,24 +1912,24 @@ details.set[open] summary::after{content:"－"}
     return `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
   }
   function getItemDef(id) {
-    return LIB[id] || state.customLib[id] || {
+    return LIB[id] || curChild().customLib[id] || {
       name: '활동', min: 20, dom: ['self'],
       ideas: { m7: ['아이와 천천히 함께해 보세요.'], m9: ['아이와 천천히 함께해 보세요.'], m11: ['아이와 천천히 함께해 보세요.'], y1: ['아이와 천천히 함께해 보세요.'] },
       tip: '아이의 리듬에 맞춰 칭찬해 주세요.'
     };
   }
   function isStamped(dateKey, sec, id) {
-    return !!(state.stamps[dateKey] && state.stamps[dateKey][sec] && state.stamps[dateKey][sec][id]);
+    return !!(curChild().stamps[dateKey] && curChild().stamps[dateKey][sec] && curChild().stamps[dateKey][sec][id]);
   }
   function toggleStamp(dateKey, sec, id) {
-    if (!state.stamps[dateKey]) state.stamps[dateKey] = { am: {}, pm: {} };
-    if (!state.stamps[dateKey][sec]) state.stamps[dateKey][sec] = {};
-    const next = !state.stamps[dateKey][sec][id];
+    if (!curChild().stamps[dateKey]) curChild().stamps[dateKey] = { am: {}, pm: {} };
+    if (!curChild().stamps[dateKey][sec]) curChild().stamps[dateKey][sec] = {};
+    const next = !curChild().stamps[dateKey][sec][id];
     if (next) {
-      state.stamps[dateKey][sec][id] = true;
+      curChild().stamps[dateKey][sec][id] = true;
       playStampSound();
     } else {
-      delete state.stamps[dateKey][sec][id];
+      delete curChild().stamps[dateKey][sec][id];
     }
     saveState();
     renderAll();
@@ -1916,22 +2004,29 @@ details.set[open] summary::after{content:"－"}
       `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${dows[d.getDay()]})${rel}`;
     document.getElementById('dayToday').hidden = (viewDate === tk);
 
-    const nm = (state.name || '').trim() || '이한이';
+    const kid = curChild();
+    const nm = (kid.name || '').trim() || '우리 아기';
     document.getElementById('kidName').textContent = nm;
+    document.getElementById('kidBar').innerHTML = state.children.map(c => {
+      const ca = calcAgeInfo(c.birth, viewDate);
+      const tag = ca.months >= 24 ? `만 ${Math.floor(ca.months/12)}세` : `${ca.months}개월`;
+      return `<button type="button" class="kidpill" data-pickkid="${c.id}" aria-pressed="${c.id === kid.id}">👶 ${esc(c.name || '우리 아기')} <small style="opacity:.75;font-weight:500">${tag}</small></button>`;
+    }).join('') + `<button type="button" class="kidpill add" id="openAddKidBtn">+ 아이 추가</button>`;
+    document.getElementById('delKidRow').hidden = state.children.length <= 1;
 
-    const age = calcAgeInfo(state.birth, viewDate);
+    const age = calcAgeInfo(curChild().birth, viewDate);
     document.getElementById('agePill').textContent =
       `👶 생후 ${age.months}개월 ${age.remDays}일 (D+${age.diffDays})`;
 
     document.getElementById('ages').innerHTML = STAGES.map(s => `
-      <button type="button" class="chip" data-stage="${s.id}" aria-pressed="${state.stage === s.id}">
+      <button type="button" class="chip" data-stage="${s.id}" aria-pressed="${curChild().stage === s.id}">
         <span>${s.n}</span><small>${s.s}</small>
       </button>
     `).join('');
 
     const nameIn = document.getElementById('nameIn');
-    if (document.activeElement !== nameIn) nameIn.value = state.name || '';
-    document.getElementById('birthIn').value = state.birth || '2026-04-06';
+    if (document.activeElement !== nameIn) nameIn.value = curChild().name || '';
+    document.getElementById('birthIn').value = curChild().birth || '2026-04-06';
     const tm = currentTimes();
     document.getElementById('amIn').value = tm.am;
     document.getElementById('pmIn').value = tm.pm;
@@ -1942,7 +2037,7 @@ details.set[open] summary::after{content:"－"}
 
   function renderFeedCard() {
     const f = getFeed(viewDate);
-    const cfg = state.feedConfig;
+    const cfg = curChild().feedConfig;
     const { mTot, sTot } = sumDayFeed(viewDate);
     const mGoal = Math.max(0, Number(cfg.milkGoal) || 0);
     const sGoal = Math.max(0, Number(cfg.solidGoal) || 0);
@@ -2013,7 +2108,7 @@ details.set[open] summary::after{content:"－"}
   }
 
   function renderFeedEditor() {
-    const cfg = state.feedConfig;
+    const cfg = curChild().feedConfig;
     document.getElementById('feedPresets').innerHTML = Object.entries(FEED_PRESETS).map(([k, p]) => `
       <button type="button" class="presetbtn" data-fpreset="${k}" aria-pressed="${cfg.preset === k}">${p.label}</button>
     `).join('');
@@ -2031,9 +2126,9 @@ details.set[open] summary::after{content:"－"}
   }
 
   function renderReading() {
-    const todayBooks = state.books[viewDate] || [];
+    const todayBooks = curChild().books[viewDate] || [];
     let total = 0;
-    Object.values(state.books).forEach(arr => { total += (arr ? arr.length : 0); });
+    Object.values(curChild().books).forEach(arr => { total += (arr ? arr.length : 0); });
     document.getElementById('readCnt').textContent = `이날 ${todayBooks.length}권 · 누적 ${total}권`;
 
     const listEl = document.getElementById('readList');
@@ -2061,7 +2156,7 @@ details.set[open] summary::after{content:"－"}
       <button type="button" class="wchip" data-weather="${k}" aria-pressed="${weather === k}">${v.label}</button>
     `).join('');
 
-    const recs = WEATHER_PLAY[weather][state.stage] || WEATHER_PLAY[weather].m7;
+    const recs = WEATHER_PLAY[weather][curChild().stage] || WEATHER_PLAY[weather].m7;
     document.getElementById('restCards').innerHTML = recs.map(r => `
       <div class="restcard"><b>${esc(r.t)}</b><p>${esc(r.d)}</p></div>
     `).join('');
@@ -2116,7 +2211,7 @@ details.set[open] summary::after{content:"－"}
         const done = isStamped(viewDate, activeSec, r.id);
         const isNow = isToday && nowMin >= r.start && nowMin < r.end;
         const expanded = openIds.has(r.id) && !editMode;
-        const ideas = (def.ideas && def.ideas[state.stage]) || (def.ideas && def.ideas.m7) || [];
+        const ideas = (def.ideas && def.ideas[curChild().stage]) || (def.ideas && def.ideas.m7) || [];
 
         let specialHtml = '';
         if (expanded && def.special === 'solid') {
@@ -2228,13 +2323,13 @@ details.set[open] summary::after{content:"－"}
 
   function renderMilestones() {
     const baseD = parseKey(viewDate);
-    const items = (state.milestoneItems && state.milestoneItems.length) ? state.milestoneItems : DEFAULT_MILESTONES;
+    const items = (curChild().milestoneItems && curChild().milestoneItems.length) ? curChild().milestoneItems : DEFAULT_MILESTONES;
     const sorted = [...items].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     document.getElementById('milestoneList').innerHTML = sorted.map(m => {
       const target = parseKey(m.date);
       const diff = Math.round((target - baseD) / 86400000);
       const dLabel = diff > 0 ? `D-${diff}` : (diff === 0 ? 'D-Day' : `D+${Math.abs(diff)}`);
-      const done = !!state.milestones[m.id];
+      const done = !!curChild().milestones[m.id];
       return `
         <li class="mitem ${done ? 'done' : ''}">
           <input type="checkbox" data-ms="${m.id}" ${done ? 'checked' : ''} aria-label="${esc(m.title)} 완료 체크">
@@ -2254,7 +2349,7 @@ details.set[open] summary::after{content:"－"}
   }
 
   function countDayStamps(dateKey) {
-    const rec = state.stamps[dateKey];
+    const rec = curChild().stamps[dateKey];
     if (!rec) return 0;
     let c = 0;
     ['am', 'pm'].forEach(s => { if (rec[s]) c += Object.keys(rec[s]).length; });
@@ -2281,7 +2376,7 @@ details.set[open] summary::after{content:"－"}
 
     const domCounts = { gross: 0, fine: 0, cog: 0, lang: 0, emo: 0, self: 0 };
     last7.forEach(k => {
-      const rec = state.stamps[k];
+      const rec = curChild().stamps[k];
       if (!rec) return;
       ['am', 'pm'].forEach(s => {
         if (!rec[s]) return;
@@ -2430,7 +2525,7 @@ details.set[open] summary::after{content:"－"}
   document.getElementById('ages').addEventListener('click', e => {
     const btn = e.target.closest('[data-stage]');
     if (!btn) return;
-    state.stage = btn.getAttribute('data-stage');
+    curChild().stage = btn.getAttribute('data-stage');
     editMode = false;
     openIds.clear();
     saveState();
@@ -2438,16 +2533,70 @@ details.set[open] summary::after{content:"－"}
   });
 
   document.getElementById('nameIn').addEventListener('input', e => {
-    state.name = e.target.value;
+    curChild().name = e.target.value;
     saveState();
-    document.getElementById('kidName').textContent = state.name.trim() || '이한이';
+    renderHeader();
   });
   document.getElementById('birthIn').addEventListener('change', e => {
     if (e.target.value) {
-      state.birth = e.target.value;
+      curChild().birth = e.target.value;
+      curChild().stage = guessStageFromBirth(e.target.value);
       saveState();
-      renderHeader();
+      renderAll();
+      showToast('출생일에 맞춰 월령과 루틴 단계를 업데이트했어요');
     }
+  });
+
+  // 다자녀 전환 / 추가 / 삭제
+  document.getElementById('kidBar').addEventListener('click', e => {
+    if (e.target.closest('#openAddKidBtn')) {
+      document.getElementById('newKidNameIn').value = '';
+      document.getElementById('newKidBirthIn').value = todayKey();
+      document.getElementById('addKidModalBg').hidden = false;
+      document.getElementById('newKidNameIn').focus();
+      return;
+    }
+    const pick = e.target.closest('[data-pickkid]');
+    if (!pick) return;
+    state.activeChildId = pick.getAttribute('data-pickkid');
+    editMode = false;
+    feedEditMode = false;
+    openIds.clear();
+    saveState();
+    renderAll();
+  });
+  function closeAddKidModal() { document.getElementById('addKidModalBg').hidden = true; }
+  document.getElementById('closeAddKidModal').addEventListener('click', closeAddKidModal);
+  document.getElementById('cancelAddKidBtn').addEventListener('click', closeAddKidModal);
+  document.getElementById('addKidModalBg').addEventListener('click', e => {
+    if (e.target.id === 'addKidModalBg') closeAddKidModal();
+  });
+  document.getElementById('addKidForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const nm = document.getElementById('newKidNameIn').value.trim();
+    const bd = document.getElementById('newKidBirthIn').value;
+    if (!nm || !bd) return;
+    const nk = makeChild('kid_' + Date.now(), nm, bd);
+    state.children.push(nk);
+    state.activeChildId = nk.id;
+    editMode = false;
+    feedEditMode = false;
+    openIds.clear();
+    saveState();
+    closeAddKidModal();
+    renderAll();
+    showToast(`"${nm}" 프로필을 추가했어요!`);
+  });
+  document.getElementById('delKidBtn').addEventListener('click', () => {
+    if (state.children.length <= 1) return;
+    const target = curChild();
+    openAsk(`"${target.name}" 프로필을 삭제할까요?`, '이 아이의 도장·수유·독서 기록이 함께 삭제돼요. 다른 아이 기록은 그대로 남습니다.', '삭제하기', () => {
+      state.children = state.children.filter(c => c.id !== target.id);
+      state.activeChildId = state.children[0].id;
+      saveState();
+      renderAll();
+      showToast(`"${target.name}" 프로필을 삭제했어요`);
+    });
   });
   document.getElementById('amIn').addEventListener('change', e => {
     if (e.target.value) { currentTimes().am = e.target.value; saveState(); renderTabsAndTimeline(); }
@@ -2481,14 +2630,14 @@ details.set[open] summary::after{content:"－"}
   });
 
   document.getElementById('milkGoalIn').addEventListener('change', e => {
-    state.feedConfig.milkGoal = Math.max(0, Number(e.target.value) || 0);
-    state.feedConfig.preset = 'custom';
+    curChild().feedConfig.milkGoal = Math.max(0, Number(e.target.value) || 0);
+    curChild().feedConfig.preset = 'custom';
     saveState();
     renderFeedCard();
   });
   document.getElementById('solidGoalIn').addEventListener('change', e => {
-    state.feedConfig.solidGoal = Math.max(0, Number(e.target.value) || 0);
-    state.feedConfig.preset = 'custom';
+    curChild().feedConfig.solidGoal = Math.max(0, Number(e.target.value) || 0);
+    curChild().feedConfig.preset = 'custom';
     saveState();
     renderFeedCard();
   });
@@ -2497,16 +2646,16 @@ details.set[open] summary::after{content:"－"}
     const lblIdx = e.target.getAttribute('data-fedlabel');
     if (lblIdx !== null) {
       const nm = e.target.value.trim();
-      if (nm) state.feedConfig.slots[Number(lblIdx)].label = nm;
-      state.feedConfig.preset = 'custom';
+      if (nm) curChild().feedConfig.slots[Number(lblIdx)].label = nm;
+      curChild().feedConfig.preset = 'custom';
       saveState();
       renderFeedCard();
       return;
     }
     const defIdx = e.target.getAttribute('data-feddef');
     if (defIdx !== null) {
-      state.feedConfig.slots[Number(defIdx)].def = Math.max(10, Math.min(400, Number(e.target.value) || 100));
-      state.feedConfig.preset = 'custom';
+      curChild().feedConfig.slots[Number(defIdx)].def = Math.max(10, Math.min(400, Number(e.target.value) || 100));
+      curChild().feedConfig.preset = 'custom';
       saveState();
       renderFeedCard();
     }
@@ -2518,8 +2667,8 @@ details.set[open] summary::after{content:"－"}
     const label = document.getElementById('feedAddName').value.trim();
     const def = Math.max(10, Math.min(400, Number(document.getElementById('feedAddDef').value) || 100));
     if (!label) return;
-    state.feedConfig.slots.push({ id: 'fs_' + Date.now(), type, label, def });
-    state.feedConfig.preset = 'custom';
+    curChild().feedConfig.slots.push({ id: 'fs_' + Date.now(), type, label, def });
+    curChild().feedConfig.preset = 'custom';
     document.getElementById('feedAddName').value = '';
     saveState();
     renderFeedCard();
@@ -2532,7 +2681,7 @@ details.set[open] summary::after{content:"－"}
       const pk = presetBtn.getAttribute('data-fpreset');
       const p = FEED_PRESETS[pk];
       if (!p) return;
-      state.feedConfig = {
+      curChild().feedConfig = {
         preset: pk,
         milkGoal: p.milkGoal,
         solidGoal: p.solidGoal,
@@ -2548,8 +2697,8 @@ details.set[open] summary::after{content:"－"}
     const delFed = e.target.closest('[data-feddel]');
     if (delFed) {
       const idx = Number(delFed.getAttribute('data-feddel'));
-      state.feedConfig.slots.splice(idx, 1);
-      state.feedConfig.preset = 'custom';
+      curChild().feedConfig.slots.splice(idx, 1);
+      curChild().feedConfig.preset = 'custom';
       saveState();
       renderFeedCard();
       return;
@@ -2637,8 +2786,8 @@ details.set[open] summary::after{content:"－"}
     const title = document.getElementById('bookTitleIn').value.trim();
     const memo = document.getElementById('bookMemoIn').value.trim();
     if (!title) return;
-    if (!state.books[viewDate]) state.books[viewDate] = [];
-    state.books[viewDate].push({ id: 'b_' + Date.now(), title, memo });
+    if (!curChild().books[viewDate]) curChild().books[viewDate] = [];
+    curChild().books[viewDate].push({ id: 'b_' + Date.now(), title, memo });
     saveState();
     closeBookModal();
     document.getElementById('readFold').hidden = false;
@@ -2650,7 +2799,7 @@ details.set[open] summary::after{content:"－"}
     const btn = e.target.closest('[data-delbook]');
     if (!btn) return;
     const bid = btn.getAttribute('data-delbook');
-    state.books[viewDate] = (state.books[viewDate] || []).filter(b => b.id !== bid);
+    curChild().books[viewDate] = (curChild().books[viewDate] || []).filter(b => b.id !== bid);
     saveState();
     renderReading();
   });
@@ -2751,7 +2900,7 @@ details.set[open] summary::after{content:"－"}
     const min = Math.max(5, Math.min(180, Number(document.getElementById('customMin').value) || 20));
     if (!nm) return;
     const id = 'c_' + Date.now();
-    state.customLib[id] = {
+    curChild().customLib[id] = {
       name: nm, min, dom: Array.from(selectedCustomDoms),
       ideas: {
         m7: ['아기 컨디션에 맞춰 즐겁게 함께해 보세요.'],
@@ -2771,7 +2920,7 @@ details.set[open] summary::after{content:"－"}
     const st = stageObj();
     const label = activeSec === 'am' ? st.amTab : st.pmTab;
     openAsk('기본 루틴으로 되돌릴까요?', `${st.n} ${label} 구성을 기본값으로 되돌려요. 찍어둔 도장 기록은 유지돼요.`, '되돌리기', () => {
-      currentRoutines()[activeSec] = JSON.parse(JSON.stringify(DEFAULT_ROUTINES_BY_STAGE[state.stage][activeSec]));
+      currentRoutines()[activeSec] = JSON.parse(JSON.stringify(DEFAULT_ROUTINES_BY_STAGE[curChild().stage][activeSec]));
       saveState();
       renderAll();
       showToast(`${label} 루틴을 기본값으로 되돌렸어요`);
@@ -2783,7 +2932,7 @@ details.set[open] summary::after{content:"－"}
     const cb = e.target.closest('[data-ms]');
     if (!cb) return;
     const id = cb.getAttribute('data-ms');
-    state.milestones[id] = cb.checked;
+    curChild().milestones[id] = cb.checked;
     saveState();
     renderMilestones();
   });
@@ -2821,7 +2970,7 @@ details.set[open] summary::after{content:"－"}
 
   document.getElementById('resetHistBtn').addEventListener('click', () => {
     openAsk('도장 기록을 모두 지울까요?', '지금까지 찍은 모든 칭찬 도장 기록이 초기화돼요. 루틴 설정과 수유·독서기록은 유지돼요.', '모두 지우기', () => {
-      state.stamps = {};
+      curChild().stamps = {};
       saveState();
       renderAll();
       showToast('도장 기록을 초기화했어요');
@@ -2842,8 +2991,8 @@ details.set[open] summary::after{content:"－"}
     const del = e.target.closest('[data-delms]');
     if (!del) return;
     const id = del.getAttribute('data-delms');
-    state.milestoneItems = (state.milestoneItems || []).filter(m => m.id !== id);
-    delete state.milestones[id];
+    curChild().milestoneItems = (curChild().milestoneItems || []).filter(m => m.id !== id);
+    delete curChild().milestones[id];
     saveState();
     renderMilestones();
   });
@@ -2853,8 +3002,8 @@ details.set[open] summary::after{content:"－"}
     const title = document.getElementById('msTitleIn').value.trim();
     const note = document.getElementById('msNoteIn').value.trim();
     if (!date || !title) return;
-    if (!state.milestoneItems) state.milestoneItems = [];
-    state.milestoneItems.push({ id: 'ms_' + Date.now(), date, title, note });
+    if (!curChild().milestoneItems) curChild().milestoneItems = [];
+    curChild().milestoneItems.push({ id: 'ms_' + Date.now(), date, title, note });
     document.getElementById('msTitleIn').value = '';
     document.getElementById('msNoteIn').value = '';
     saveState();
