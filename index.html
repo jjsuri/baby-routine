@@ -64,7 +64,7 @@ body{
 .app{
   max-width:560px;
   margin:0 auto;
-  padding:18px 16px 56px;
+  padding:18px 16px 96px;
   display:flex;
   flex-direction:column;
   gap:16px;
@@ -327,6 +327,28 @@ details.set[open] summary::after{content:"－"}
   display:grid;grid-template-columns:82px minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center;
 }
 .sleepform select,.sleepform input{min-height:36px;padding:4px 7px;font-size:13px}
+.tabpane{display:flex;flex-direction:column;gap:16px}
+.bnav{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:color-mix(in srgb,var(--card) 94%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);
+  padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));
+}
+.bnav-in{
+  max-width:560px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+}
+.bnav button{
+  border:none;background:none;border-radius:12px;padding:6px 4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:var(--muted);font-size:11px;font-weight:700;min-height:48px;
+  transition:background .15s, color .15s;
+}
+.bnav button .bi{font-size:19px;line-height:1.1}
+.bnav button[aria-selected="true"]{
+  color:var(--ink);background:var(--soft);
+}
 @media (max-width:420px){
   .sleepform{grid-template-columns:1fr 1fr}
 }
@@ -656,7 +678,7 @@ details.set[open] summary::after{content:"－"}
 .msform{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px;margin-top:4px}
 .msform input{min-height:36px;padding:5px 8px;font-size:13px}
 .toast{
-  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);
+  position:fixed;left:50%;bottom:80px;transform:translateX(-50%);
   background:var(--ink);color:var(--bg);border-radius:999px;
   padding:10px 18px;font-size:13.5px;font-weight:700;z-index:60;
   box-shadow:0 8px 24px rgba(0,0,0,.22);max-width:90vw;text-align:center;
@@ -705,30 +727,10 @@ details.set[open] summary::after{content:"－"}
       <span><em id="kidName">우리 아기</em>의 오늘 루틴</span>
     </h1>
 
-    <div class="ages" id="ages" role="group" aria-label="이한이 성장 단계"></div>
-
-    <details class="set">
-      <summary>아이 이름 · 생년월일 · 시작 시각</summary>
-      <div class="setgrid">
-        <label for="nameIn">아이 이름
-          <input class="field" id="nameIn" placeholder="예: 이한이" maxlength="10">
-        </label>
-        <label for="birthIn">생년월일
-          <input class="field" type="date" id="birthIn">
-        </label>
-        <label for="amIn" id="amLabel">기상 시각 (첫수)
-          <input class="field" type="time" id="amIn">
-        </label>
-        <label for="pmIn" id="pmLabel">오후 시작 시각
-          <input class="field" type="time" id="pmIn">
-        </label>
-        <div class="full" id="delKidRow" hidden style="display:flex;justify-content:flex-end;padding-top:2px">
-          <button type="button" class="linkbtn" id="delKidBtn" style="color:var(--stamp)">이 아이 프로필 삭제</button>
-        </div>
-      </div>
-    </details>
   </header>
 
+  <!-- ① 기록 탭 -->
+  <div class="tabpane" id="pane-log" data-pane="log">
   <!-- ⏱️ 베이비타임 스타일 실시간 경과 요약 (마지막 분유 · 이유식 · 수면) -->
   <section class="sincebar" id="sinceBar" aria-label="마지막 수유 및 수면 경과">
     <div class="sincecard milk">
@@ -848,6 +850,12 @@ details.set[open] summary::after{content:"－"}
     </form>
   </section>
 
+  </div><!-- /pane-log -->
+
+  <!-- ② 루틴 탭 -->
+  <div class="tabpane" id="pane-routine" data-pane="routine" hidden>
+  <div class="ages" id="ages" role="group" aria-label="아기 성장 단계"></div>
+
   <!-- 독서기록 -->
   <section class="readtop" aria-labelledby="rk">
     <div class="rth">
@@ -923,21 +931,10 @@ details.set[open] summary::after{content:"－"}
     </div>
   </section>
 
-  <!-- 이한이 다가오는 주요 일정 · 마일스톤 체크리스트 -->
-  <section class="cardsec" aria-labelledby="msH">
-    <div>
-      <h2 id="msH">🗓️ 다가오는 성장 · 준비 일정</h2>
-      <p class="sub">검진 · 어린이집 입소 · 첫돌 일정을 D-Day로 챙겨요</p>
-    </div>
-    <ul class="mlist" id="milestoneList"></ul>
-    <form class="msform" id="msAddForm">
-      <input class="field" type="date" id="msDateIn" required aria-label="일정 날짜">
-      <input class="field" type="text" id="msTitleIn" placeholder="새 일정 추가 (예: 영유아 검진)" maxlength="36" required>
-      <input class="field" type="text" id="msNoteIn" placeholder="메모 (선택)" maxlength="60" style="grid-column:1/-1">
-      <button type="submit" class="btn sm" style="grid-column:1/-1">+ 일정 추가</button>
-    </form>
-  </section>
+  </div><!-- /pane-routine -->
 
+  <!-- ③ 통계 탭 -->
+  <div class="tabpane" id="pane-stats" data-pane="stats" hidden>
   <!-- 이번 주 발달 균형 -->
   <section class="cardsec" aria-labelledby="wk">
     <div>
@@ -970,6 +967,45 @@ details.set[open] summary::after{content:"－"}
     </div>
   </section>
 
+  </div><!-- /pane-stats -->
+
+  <!-- ④ 더보기 탭 -->
+  <div class="tabpane" id="pane-more" data-pane="more" hidden>
+  <details class="set" open>
+    <summary>아이 이름 · 생년월일 · 시작 시각</summary>
+    <div class="setgrid">
+      <label for="nameIn">아이 이름
+        <input class="field" id="nameIn" placeholder="예: 이한이" maxlength="10">
+      </label>
+      <label for="birthIn">생년월일
+        <input class="field" type="date" id="birthIn">
+      </label>
+      <label for="amIn" id="amLabel">기상 시각 (첫수)
+        <input class="field" type="time" id="amIn">
+      </label>
+      <label for="pmIn" id="pmLabel">오후 시작 시각
+        <input class="field" type="time" id="pmIn">
+      </label>
+      <div class="full" id="delKidRow" hidden style="display:flex;justify-content:flex-end;padding-top:2px">
+        <button type="button" class="linkbtn" id="delKidBtn" style="color:var(--stamp)">이 아이 프로필 삭제</button>
+      </div>
+    </div>
+  </details>
+
+  <section class="cardsec" aria-labelledby="msH">
+    <div>
+      <h2 id="msH">🗓️ 다가오는 성장 · 준비 일정</h2>
+      <p class="sub">검진 · 어린이집 입소 · 첫돌 일정을 D-Day로 챙겨요</p>
+    </div>
+    <ul class="mlist" id="milestoneList"></ul>
+    <form class="msform" id="msAddForm">
+      <input class="field" type="date" id="msDateIn" required aria-label="일정 날짜">
+      <input class="field" type="text" id="msTitleIn" placeholder="새 일정 추가 (예: 영유아 검진)" maxlength="36" required>
+      <input class="field" type="text" id="msNoteIn" placeholder="메모 (선택)" maxlength="60" style="grid-column:1/-1">
+      <button type="submit" class="btn sm" style="grid-column:1/-1">+ 일정 추가</button>
+    </form>
+  </section>
+
   <!-- FAQ -->
   <section class="cardsec" aria-labelledby="faqT">
     <h2 id="faqT">📌 아기 루틴 활용 팁</h2>
@@ -989,9 +1025,20 @@ details.set[open] summary::after{content:"－"}
 
   <p class="foot">
     우리 아기의 하루 리듬과 성장 속도에 맞춰 편하게 조절해 보세요.<br>
-    모든 기록은 외부 전송 없이 이 기기의 브라우저에만 보관돼요.
+    로그인 시 가족 방 멤버끼리만 안전하게 실시간 동기화돼요.
   </p>
+  </div><!-- /pane-more -->
 </div>
+
+<!-- 하단 고정 4탭 네비게이션 -->
+<nav class="bnav" id="bottomNav" aria-label="메인 메뉴">
+  <div class="bnav-in" role="tablist">
+    <button type="button" role="tab" data-nav="log" aria-selected="true"><span class="bi" aria-hidden="true">🍼</span><span>기록</span></button>
+    <button type="button" role="tab" data-nav="routine" aria-selected="false"><span class="bi" aria-hidden="true">✅</span><span>루틴</span></button>
+    <button type="button" role="tab" data-nav="stats" aria-selected="false"><span class="bi" aria-hidden="true">📊</span><span>통계</span></button>
+    <button type="button" role="tab" data-nav="more" aria-selected="false"><span class="bi" aria-hidden="true">⚙️</span><span>더보기</span></button>
+  </div>
+</nav>
 
 <!-- 첫 로그인 아기 프로필 설정 화면 (신규 가족 전용) -->
 <div class="authgate" id="onboardGate" hidden>
@@ -4244,6 +4291,27 @@ details.set[open] summary::after{content:"－"}
     }
     closeQuickModal();
   });
+
+  // 하단 4탭 전환 (기록 / 루틴 / 통계 / 더보기)
+  let activeMainTab = 'log';
+  function setMainTab(tabId, scrollTop) {
+    activeMainTab = tabId || 'log';
+    document.querySelectorAll('[data-pane]').forEach(el => {
+      el.hidden = (el.getAttribute('data-pane') !== activeMainTab);
+    });
+    document.querySelectorAll('#bottomNav [data-nav]').forEach(btn => {
+      btn.setAttribute('aria-selected', String(btn.getAttribute('data-nav') === activeMainTab));
+    });
+    if (scrollTop) {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    }
+  }
+  document.getElementById('bottomNav').addEventListener('click', e => {
+    const btn = e.target.closest('[data-nav]');
+    if (!btn) return;
+    setMainTab(btn.getAttribute('data-nav'), true);
+  });
+  setMainTab('log', false);
 
   captureInviteFromUrl();
   captureQuickFromUrl();
