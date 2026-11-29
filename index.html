@@ -395,6 +395,18 @@ details.set[open] summary::after{content:"－"}
 }
 .facbtn.yes{border-color:var(--d-self);background:color-mix(in srgb,var(--d-self) 13%,var(--card));color:var(--d-self)}
 .facbtn.no{border-color:color-mix(in srgb,var(--stamp) 45%,var(--line));background:color-mix(in srgb,var(--stamp) 8%,var(--card));color:var(--stamp)}
+.radrow{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.radlbl{font-size:12px;font-weight:700;color:var(--muted);margin-right:2px}
+.distpill{
+  font-size:11px;font-weight:800;color:var(--d-cog);
+  background:color-mix(in srgb,var(--d-cog) 12%,transparent);
+  border-radius:999px;padding:2px 7px;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.agefit{
+  display:inline-block;font-size:11px;font-weight:700;color:var(--d-self);
+  background:color-mix(in srgb,var(--d-self) 13%,transparent);
+  border-radius:6px;padding:2px 7px;align-self:flex-start;
+}
 .cafefoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
 .cafelinks{display:inline-flex;gap:8px}
 .cafelinks a{color:var(--d-cog);font-weight:700;text-decoration:none}
@@ -1005,8 +1017,8 @@ details.set[open] summary::after{content:"－"}
     <section class="cardsec" aria-labelledby="evH">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <div>
-          <h2 id="evH">🎪 <span id="evRegLabel">화성 동탄</span> 주요 아기·가족 행사</h2>
-          <p class="sub">본인 Gemini AI 키로 최근 동네 행사·팝업·체험을 실시간 조사해요</p>
+          <h2 id="evH">🎪 <span id="evRegLabel">화성 동탄</span> 맞춤 행사 <span class="badge" id="evAgeBadge">월령 맞춤</span></h2>
+          <p class="sub">현재 아이 월령에 딱 맞는 아기·가족 행사부터 우선 찾아드려요</p>
         </div>
         <button type="button" class="btn pri sm" id="searchEventsBtn">✨ 행사 찾기</button>
       </div>
@@ -1027,6 +1039,13 @@ details.set[open] summary::after{content:"－"}
         </div>
       </div>
 
+      <div class="radrow" id="radiusChips" role="group" aria-label="검색 반경">
+        <span class="radlbl">검색 반경:</span>
+        <button type="button" class="regchip" data-rad="1" aria-pressed="false">1km</button>
+        <button type="button" class="regchip" data-rad="3" aria-pressed="true">3km</button>
+        <button type="button" class="regchip" data-rad="5" aria-pressed="false">5km</button>
+        <button type="button" class="regchip" data-rad="10" aria-pressed="false">10km</button>
+      </div>
       <div class="mapwrap" id="cafeMap"></div>
 
       <form class="cafeform" id="addCafeForm" hidden>
@@ -4471,7 +4490,28 @@ details.set[open] summary::after{content:"－"}
   let naverMarkers = [];
   let naverInfoWin = null;
   let myLocMarker = null;
+  let naverRadCircle = null;
+  let cafeRadiusKm = 3;
   let communityCafes = [];
+
+  function calcDistKm(lat1, lng1, lat2, lng2) {
+    const R = 6371;
+    const toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  function fmtDist(km) {
+    if (km === null || km === undefined || isNaN(km)) return '';
+    return km < 1 ? `${Math.round(km * 1000)}m` : `${km.toFixed(1)}km`;
+  }
+  function currentChildAgeDesc() {
+    const kid = curChild();
+    const a = calcAgeInfo(kid.birth, todayKey());
+    if (a.months < 24) return `생후 ${a.months}개월`;
+    return `만 ${Math.floor(a.months / 12)}세 (${a.months}개월)`;
+  }
 
   window.navermap_authFailure = function() {
     const el = document.getElementById('cafeMap');
@@ -4525,6 +4565,17 @@ details.set[open] summary::after{content:"－"}
     if (!cafeMapInst || !window.naver || !window.naver.maps) return;
     naverMarkers.forEach(m => m.setMap(null));
     naverMarkers = [];
+    if (naverRadCircle) { naverRadCircle.setMap(null); naverRadCircle = null; }
+    naverRadCircle = new window.naver.maps.Circle({
+      map: cafeMapInst,
+      center: new window.naver.maps.LatLng(activeCenter[0], activeCenter[1]),
+      radius: cafeRadiusKm * 1000,
+      strokeColor: '#5163D4',
+      strokeOpacity: 0.45,
+      strokeWeight: 1.5,
+      fillColor: '#5163D4',
+      fillOpacity: 0.07
+    });
     const bounds = new window.naver.maps.LatLngBounds();
     let hasPin = false;
     communityCafes.forEach(c => {
@@ -4603,26 +4654,48 @@ details.set[open] summary::after{content:"－"}
     } catch (e) {}
   }
 
+  function filterAndSortByRadius(list) {
+    const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
+    return (list || []).map(c => {
+      const lat = Number(c.lat), lng = Number(c.lng);
+      const dist = (lat && lng && !isNaN(lat) && !isNaN(lng)) ? calcDistKm(cLat, cLng, lat, lng) : null;
+      return Object.assign({}, c, { _dist: dist });
+    }).filter(c => c._dist === null ? false : c._dist <= cafeRadiusKm)
+      .sort((a, b) => (a._dist ?? 999) - (b._dist ?? 999));
+  }
+
   async function loadCommunityCafes() {
     document.getElementById('evRegLabel').textContent = activeRegion;
-    document.getElementById('cafeRegLabel').textContent = activeRegion;
+    document.getElementById('cafeRegLabel').textContent = `${activeRegion} 반경 ${cafeRadiusKm}km`;
+    const ageBadge = document.getElementById('evAgeBadge');
+    if (ageBadge) ageBadge.textContent = `👶 ${currentChildAgeDesc()} 맞춤`;
+
+    const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
+    const latDelta = cafeRadiusKm / 111.0;
+    const lngDelta = cafeRadiusKm / (111.0 * Math.cos(cLat * Math.PI / 180));
+
     if (sbClient && sbUser) {
       try {
         const { data, error } = await sbClient
           .from('community_cafes')
           .select('*')
-          .ilike('region', `%${activeRegion}%`)
-          .order('updated_at', { ascending: false })
-          .limit(30);
+          .gte('lat', cLat - latDelta)
+          .lte('lat', cLat + latDelta)
+          .gte('lng', cLng - lngDelta)
+          .lte('lng', cLng + lngDelta)
+          .limit(80);
         if (!error && Array.isArray(data)) {
-          communityCafes = data;
+          communityCafes = filterAndSortByRadius(data);
           renderCafeList();
           renderCafeMarkers();
           return;
         }
       } catch (e) {}
     }
-    communityCafes = loadLocalCafesFallback();
+    try {
+      const allLocal = JSON.parse(localStorage.getItem(LOCAL_CAFES_KEY) || '[]');
+      communityCafes = filterAndSortByRadius(allLocal);
+    } catch (e) { communityCafes = []; }
     renderCafeList();
     renderCafeMarkers();
   }
@@ -4663,7 +4736,7 @@ details.set[open] summary::after{content:"－"}
   function renderCafeList() {
     const ul = document.getElementById('cafeList');
     if (!communityCafes.length) {
-      ul.innerHTML = `<li class="cafeitem"><p style="text-align:center">아직 "${esc(activeRegion)}"에 공유된 분좋카가 없어요. <b>✨ AI 분좋카 찾기</b> 또는 <b>+ 직접 등록</b>으로 첫 카페를 남겨보세요!</p></li>`;
+      ul.innerHTML = `<li class="cafeitem"><p style="text-align:center">현재 위치 기준 <b>반경 ${cafeRadiusKm}km 이내</b>에 공유된 분좋카가 없어요. 반경을 넓히거나 <b>✨ AI 분좋카 찾기</b>를 눌러보세요!</p></li>`;
       return;
     }
     ul.innerHTML = communityCafes.map(c => {
@@ -4671,9 +4744,12 @@ details.set[open] summary::after{content:"－"}
       const upd = fmtUpdatedAt(c.updated_at);
       return `
         <li class="cafeitem">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
             <b>☕ ${esc(c.name)}</b>
-            ${c.address ? `<span style="font-size:11.5px;color:var(--muted)">${esc(c.address)}</span>` : ''}
+            <span style="display:inline-flex;align-items:center;gap:5px">
+              ${c._dist !== null && c._dist !== undefined ? `<span class="distpill">📍 ${fmtDist(c._dist)}</span>` : ''}
+              ${c.address ? `<span style="font-size:11.5px;color:var(--muted)">${esc(c.address)}</span>` : ''}
+            </span>
           </div>
           ${c.note ? `<p>${esc(c.note)}</p>` : ''}
           <div class="facrow">
@@ -4798,6 +4874,15 @@ details.set[open] summary::after{content:"－"}
     if (!btn) return;
     setRegion(btn.getAttribute('data-reg'));
   });
+  document.getElementById('radiusChips').addEventListener('click', e => {
+    const btn = e.target.closest('[data-rad]');
+    if (!btn) return;
+    cafeRadiusKm = Number(btn.getAttribute('data-rad')) || 3;
+    document.querySelectorAll('#radiusChips [data-rad]').forEach(b => {
+      b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-rad')) === cafeRadiusKm));
+    });
+    loadCommunityCafes();
+  });
 
   document.getElementById('searchEventsBtn').addEventListener('click', async () => {
     const key = getUserGeminiKey();
@@ -4811,8 +4896,10 @@ details.set[open] summary::after{content:"－"}
     btn.disabled = true; btn.textContent = '검색 중…';
     ul.innerHTML = `<li class="evitem"><p style="text-align:center">🔎 "${esc(activeRegion)}" 최근 아기·가족 행사를 실시간 검색하고 있어요…</p></li>`;
     try {
-      const prompt = `오늘 날짜는 ${todayKey()}입니다. "${activeRegion}" 및 인근 지역에서 이번 주~이번 달 열리는 아기·영유아·가족 나들이 행사, 축제, 팝업, 문화센터/도서관 체험을 웹 검색으로 4~5개 찾아 아래 JSON 형식으로만 답하세요. 확실한 정보만 적고 모르면 비우세요.
-{"events":[{"title":"행사명","date":"기간/날짜","place":"장소","summary":"한 줄 요약","url":"출처 URL"}]}`;
+      const ageDesc = currentChildAgeDesc();
+      const prompt = `오늘 날짜는 ${todayKey()}입니다. 현재 아이 나이는 "${ageDesc}"입니다.
+"${activeRegion}" 중심 반경 ${Math.max(cafeRadiusKm, 10)}km 이내(인근 시/구 포함)에서 이번 주~이번 달 열리는 행사 중, **${ageDesc} 아이와 부모에게 가장 유용하고 참여 가능한 행사**(예: 영유아 오감·책놀이, 베이비페어, 유모차 동반 가능한 실내외 축제·팝업·전시)를 **우선순위 높은 순으로 5개** 웹 검색으로 찾아 아래 JSON으로만 답하세요. 초등학생 이상 전용 행사는 제외하거나 맨 뒤로 미루세요.
+{"events":[{"title":"행사명","age_fit":"${ageDesc} 추천 이유 (15자 내외)","date":"기간/날짜","place":"장소","summary":"한 줄 요약","url":"출처 URL"}]}`;
       const data = await callUserGeminiSearch(key, prompt);
       const list = Array.isArray(data.events) ? data.events : [];
       if (!list.length) {
@@ -4820,6 +4907,7 @@ details.set[open] summary::after{content:"－"}
       } else {
         ul.innerHTML = list.map(ev => `
           <li class="evitem">
+            ${ev.age_fit ? `<span class="agefit">👶 ${esc(ev.age_fit)}</span>` : ''}
             <b>🎪 ${esc(ev.title)}</b>
             <p>${ev.date ? '📅 ' + esc(ev.date) : ''}${ev.place ? ' · 📍 ' + esc(ev.place) : ''}</p>
             ${ev.summary ? `<p>${esc(ev.summary)}</p>` : ''}
@@ -4844,8 +4932,9 @@ details.set[open] summary::after{content:"－"}
     const btn = document.getElementById('searchCafesBtn');
     btn.disabled = true; btn.textContent = '조사 중…';
     try {
-      const prompt = `"${activeRegion}"에서 아기 동반하기 좋은 분위기 좋은 카페(분좋카) 5곳을 웹 검색으로 찾아 아래 JSON 형식으로만 답하세요. 아기의자(highchair), 수유실(nursing_room), 기저귀갈이대(changing_table)는 후기에서 확인되면 "O", 없다고 확인되면 "X", 확실치 않으면 "?"로 표기하고 대략적인 위도(lat)·경도(lng)를 넣으세요.
-{"cafes":[{"name":"카페명","address":"동/도로명","lat":37.20,"lng":127.10,"highchair":"O|X|?","nursing_room":"O|X|?","changing_table":"O|X|?","note":"아기 동반 포인트 한 줄"}]}`;
+      const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
+      const prompt = `기준 위치 "${activeRegion}"(위도 ${cLat.toFixed(4)}, 경도 ${cLng.toFixed(4)})에서 **반경 ${cafeRadiusKm}km 이내**의 아기 동반 가능한 분위기 좋은 카페(분좋카) 5곳을 웹 검색으로 찾아 아래 JSON으로만 답하세요. 행정동 이름에 얽매이지 말고 실제 거리가 ${cafeRadiusKm}km 이내인 인근 인기 분좋카를 모두 포함하고, 정확한 도로명 주소를 적어주세요. 아기의자(highchair), 수유실(nursing_room), 기저귀갈이대(changing_table)는 후기 확인 시 "O", 없음 확인 시 "X", 불확실 시 "?"로 표기하세요.
+{"cafes":[{"name":"카페명","address":"정확한 도로명 또는 지번 주소","lat":${cLat.toFixed(4)},"lng":${cLng.toFixed(4)},"highchair":"O|X|?","nursing_room":"O|X|?","changing_table":"O|X|?","note":"아기 동반 포인트 한 줄"}]}`;
       const data = await callUserGeminiSearch(key, prompt);
       const found = Array.isArray(data.cafes) ? data.cafes : [];
       if (!found.length) {
@@ -4855,12 +4944,13 @@ details.set[open] summary::after{content:"－"}
           if (!cf.name) continue;
           const dup = communityCafes.find(x => x.name === cf.name);
           if (!dup) {
+            const geo = await geocodeAddress(cf.address || `${activeRegion} ${cf.name}`);
             await upsertCommunityCafe({
               region: activeRegion,
               name: cf.name,
-              address: cf.address || '',
-              lat: Number(cf.lat) || (REGION_CENTERS[activeRegion] ? REGION_CENTERS[activeRegion][0] : 37.2006),
-              lng: Number(cf.lng) || (REGION_CENTERS[activeRegion] ? REGION_CENTERS[activeRegion][1] : 127.0977),
+              address: (geo && geo.road) || cf.address || '',
+              lat: (geo && geo.lat) || Number(cf.lat) || cLat,
+              lng: (geo && geo.lng) || Number(cf.lng) || cLng,
               highchair: ['O','X','?'].includes(cf.highchair) ? cf.highchair : '?',
               nursing_room: ['O','X','?'].includes(cf.nursing_room) ? cf.nursing_room : '?',
               changing_table: ['O','X','?'].includes(cf.changing_table) ? cf.changing_table : '?',
