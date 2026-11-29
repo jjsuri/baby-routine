@@ -1482,7 +1482,7 @@ details.set[open] summary::after{content:"－"}
   /* ===== Supabase 부부 실시간 동기화 & 로그인 ===== */
   // GitHub Pages 배포 시 아래 두 값을 본인 Supabase 프로젝트 값으로 채우거나, 앱 내 '☁️ 로컬 모드'에서 입력할 수 있어요.
   const DEFAULT_SB_URL = 'https://wzrigvepegsfnajnqave.supabase.co';
-  const DEFAULT_SB_ANON_KEY = 'sb_publishable_b0ijY6xfykU0mhJ7ahQcyQ_zbrWl4S2';
+  const DEFAULT_SB_ANON_KEY = 'sb_publishable_bOijY6xfykU0mhJ7ahQcyQ_zbrWl4S2';
   const SB_CFG_KEY = 'kid_routine_sb_cfg_v1';
   let sbClient = null;
   let sbUser = null;
@@ -1499,7 +1499,7 @@ details.set[open] summary::after{content:"－"}
       const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || '{}');
       return {
         url: (saved.url || DEFAULT_SB_URL || '').trim(),
-        key: (saved.key || DEFAULT_SB_ANON_KEY || '').trim()
+        key: (((saved.key && saved.key !== 'sb_publishable_b0ijY6xfykU0mhJ7ahQcyQ_zbrWl4S2') ? saved.key : '') || DEFAULT_SB_ANON_KEY || '').trim()
       };
     } catch (e) {
       return { url: DEFAULT_SB_URL, key: DEFAULT_SB_ANON_KEY };
