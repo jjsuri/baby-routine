@@ -1,0 +1,2929 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F1F5F3">
+<link rel="manifest" href="manifest.webmanifest">
+<title>우리 아기의 오늘 루틴</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
+<link rel="preload" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{
+  font-family:'SUIT Variable';
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+  src:url('https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.woff2') format('woff2-variations'),
+      url('https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.woff2') format('woff2');
+}
+
+:root{
+  --bg:#F1F5F3; --card:#FFFFFF; --ink:#1E2830; --muted:#5D6C75; --line:#D8E0DC; --soft:#E9EFEC; --warm:#F7F4EE; --warm-line:#E8E2D6;
+  --morning:#EFAE00; --morning-soft:#FFF4D1; --morning-on:#2B2100;
+  --evening:#5163D4; --evening-soft:#E6E9FB; --evening-on:#FFFFFF;
+  --stamp:#D63E34;
+  --d-self:#11907B; --d-cog:#2A70CA; --d-lang:#C4610C; --d-fine:#C93B7C; --d-gross:#3D8723; --d-emo:#7B4FC2;
+  --f-disp:'SUIT Variable','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+  --f-body:'SUIT Variable','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+  --shadow:0 2px 10px rgba(30,40,48,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11171C; --card:#192128; --ink:#E5ECEE; --muted:#97A5AD; --line:#2A353D; --soft:#212B32; --warm:#1E2326; --warm-line:#2E3539;
+    --morning:#F2C14E; --morning-soft:#3A3120; --morning-on:#2B2100;
+    --evening:#8E9BF5; --evening-soft:#252B4B; --evening-on:#12173A;
+    --stamp:#F26B60;
+    --d-self:#4DC6B0; --d-cog:#6EA8EF; --d-lang:#F0A25D; --d-fine:#EE86B5; --d-gross:#88C969; --d-emo:#B597EC;
+    --shadow:0 2px 12px rgba(0,0,0,.28);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11171C; --card:#192128; --ink:#E5ECEE; --muted:#97A5AD; --line:#2A353D; --soft:#212B32; --warm:#1E2326; --warm-line:#2E3539;
+  --morning:#F2C14E; --morning-soft:#3A3120; --morning-on:#2B2100;
+  --evening:#8E9BF5; --evening-soft:#252B4B; --evening-on:#12173A;
+  --stamp:#F26B60;
+  --d-self:#4DC6B0; --d-cog:#6EA8EF; --d-lang:#F0A25D; --d-fine:#EE86B5; --d-gross:#88C969; --d-emo:#B597EC;
+  --shadow:0 2px 12px rgba(0,0,0,.28);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--f-body);
+  font-size:15px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+.app{
+  max-width:560px;
+  margin:0 auto;
+  padding:18px 16px 56px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+.app[data-sec="am"]{--acc:var(--morning);--acc-soft:var(--morning-soft);--on-acc:var(--morning-on)}
+.app[data-sec="pm"]{--acc:var(--evening);--acc-soft:var(--evening-soft);--on-acc:var(--evening-on)}
+
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2.5px solid var(--acc);outline-offset:2px;border-radius:8px}
+h1,h2,h3{font-family:var(--f-disp);font-weight:800;margin:0;letter-spacing:-.025em}
+.eyebrow{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.02em;margin:0}
+.sub{margin:3px 0 0;font-size:13px;color:var(--muted);word-break:keep-all}
+
+/* 공통 버튼 */
+.btn{
+  border:1.5px solid var(--line);
+  background:var(--card);
+  color:var(--ink);
+  border-radius:12px;
+  padding:8px 14px;
+  font-size:13.5px;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  min-height:40px;
+  transition:transform .12s, background .15s, border-color .15s;
+}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.sm{padding:5px 10px;font-size:12.5px;min-height:34px;border-radius:10px}
+.btn.danger{border-color:color-mix(in srgb,var(--stamp) 45%,var(--line));color:var(--stamp)}
+.linkbtn{
+  background:none;border:none;padding:4px 6px;font-size:12.5px;font-weight:700;
+  color:var(--muted);text-decoration:underline;text-underline-offset:3px;
+}
+.linkbtn:hover{color:var(--ink)}
+
+/* 헤더 */
+.top{display:flex;flex-direction:column;gap:11px}
+.utilbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.agepill{
+  font-size:12px;font-weight:700;color:var(--d-self);
+  background:color-mix(in srgb,var(--d-self) 12%,var(--card));
+  border:1px solid color-mix(in srgb,var(--d-self) 28%,transparent);
+  border-radius:999px;padding:4px 11px;display:inline-flex;align-items:center;gap:5px;
+}
+.utilbtns{display:flex;gap:6px;align-items:center}
+.iconbtn{
+  border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:10px;min-width:36px;height:36px;padding:0 9px;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  font-size:13px;font-weight:700;
+}
+
+.daynav{display:flex;align-items:center;gap:8px}
+.dnav{
+  border:1.5px solid var(--line);background:var(--card);border-radius:10px;
+  width:34px;height:34px;display:grid;place-items:center;font-size:18px;font-weight:700;color:var(--muted);
+}
+.dnav:hover{color:var(--ink);border-color:var(--muted)}
+.ttl{display:flex;align-items:center;gap:10px;font-size:27px;line-height:1.2}
+.ttl svg{width:38px;height:38px;flex:none}
+.ttl em{font-style:normal;color:var(--acc)}
+
+/* 성장 단계 칩 */
+.ages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chip{
+  border:1.5px solid var(--line);background:var(--card);border-radius:14px;
+  padding:7px 2px;font-size:13px;font-weight:700;min-height:48px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  white-space:nowrap;transition:background .15s, border-color .15s, color .15s;
+}
+.chip small{font-weight:500;color:var(--muted);font-size:10px;letter-spacing:-.02em}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip[aria-pressed="true"] small{color:inherit;opacity:.78}
+
+/* 설정 아코디언 */
+details.set{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;box-shadow:var(--shadow)}
+details.set summary{
+  padding:11px 0;font-size:13.5px;font-weight:700;color:var(--muted);
+  cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;
+}
+details.set summary::-webkit-details-marker{display:none}
+details.set summary::after{content:"＋";font-weight:400;font-size:16px}
+details.set[open] summary::after{content:"－"}
+.setgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding-bottom:14px}
+.setgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600;min-width:0}
+.setgrid label.full{grid-column:1/-1}
+.field{
+  border:1.5px solid var(--line);background:var(--bg);border-radius:10px;
+  padding:8px 10px;font-size:14.5px;color:var(--ink);min-width:0;width:100%;min-height:42px;
+}
+
+/* 이한이 수유 · 이유식 · 침독 원탭 트래커 */
+.feedcard{
+  background:var(--card);border:1.5px solid var(--line);border-radius:18px;
+  padding:14px;display:flex;flex-direction:column;gap:11px;box-shadow:var(--shadow);
+}
+.feedhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.feedhead h2{font-size:16px;display:flex;align-items:center;gap:6px}
+.goalbadge{
+  font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;
+  background:var(--soft);color:var(--muted);font-variant-numeric:tabular-nums;
+}
+.goalbadge.ok{background:color-mix(in srgb,var(--d-self) 15%,transparent);color:var(--d-self)}
+.feedgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fbox{
+  background:var(--bg);border:1px solid var(--line);border-radius:13px;
+  padding:10px;display:flex;flex-direction:column;gap:6px;
+}
+.fbox .ft{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700;color:var(--muted)}
+.fbox .fv{font-family:var(--f-disp);font-size:20px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.fbox .fv small{font-size:12px;font-weight:600;color:var(--muted);margin-left:2px}
+.fbar{height:7px;background:var(--line);border-radius:999px;overflow:hidden}
+.fbar i{display:block;height:100%;border-radius:999px;transition:width .25s ease}
+.fslots{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.fslot{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  background:var(--card);border:1px solid var(--line);border-radius:9px;padding:4px 6px;font-size:12px;
+}
+.fslot span{font-weight:700;white-space:nowrap}
+.fstep{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;font-weight:700}
+.fstep button{
+  width:24px;height:24px;border-radius:7px;border:1px solid var(--line);
+  background:var(--soft);font-size:13px;font-weight:800;line-height:1;padding:0;
+}
+.fstep button:active{transform:scale(.92)}
+.carestrip{
+  display:flex;flex-wrap:wrap;gap:6px;padding-top:2px;border-top:1px solid var(--line);padding-top:9px;
+}
+.carechip{
+  border:1.5px solid var(--line);background:var(--bg);border-radius:999px;
+  padding:5px 10px;font-size:12px;font-weight:700;color:var(--muted);
+  display:inline-flex;align-items:center;gap:4px;
+}
+.carechip[aria-pressed="true"]{
+  border-color:var(--d-self);background:color-mix(in srgb,var(--d-self) 12%,var(--card));color:var(--d-self);
+}
+.fslot .fmeta{display:flex;flex-direction:column;min-width:0}
+.fslot .ftime{font-size:10px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.fquickadd{
+  border:1px dashed var(--line);background:transparent;color:var(--muted);
+  border-radius:9px;padding:4px 8px;font-size:11.5px;font-weight:700;width:100%;margin-top:2px;
+}
+.fquickadd:hover{border-color:var(--ink);color:var(--ink)}
+.feeded{
+  background:var(--bg);border:1.5px solid var(--line);border-radius:14px;
+  padding:12px;display:flex;flex-direction:column;gap:10px;
+}
+.feeded h3{font-size:13.5px;color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presetbtn{
+  border:1.5px solid var(--line);background:var(--card);border-radius:999px;
+  padding:5px 10px;font-size:12px;font-weight:700;color:var(--ink);
+}
+.presetbtn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.goalgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.goalgrid label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.goalgrid input{min-height:36px;padding:5px 8px;font-size:13.5px}
+.fedrows{display:flex;flex-direction:column;gap:6px}
+.fedrow{
+  display:grid;grid-template-columns:56px minmax(0,1fr) 68px 28px;gap:5px;align-items:center;
+}
+.fedrow .ftype{
+  font-size:11px;font-weight:800;text-align:center;border-radius:8px;padding:5px 3px;
+  background:var(--soft);color:var(--ink);
+}
+.fedrow .ftype.milk{color:var(--d-cog);background:color-mix(in srgb,var(--d-cog) 13%,transparent)}
+.fedrow .ftype.solid{color:var(--d-lang);background:color-mix(in srgb,var(--d-lang) 13%,transparent)}
+.fedrow input{min-height:34px;padding:4px 7px;font-size:13px}
+.feddel{
+  border:1px solid var(--line);background:var(--card);color:var(--stamp);
+  border-radius:8px;height:34px;font-size:13px;font-weight:700;padding:0;
+}
+.fedadd{display:grid;grid-template-columns:86px minmax(0,1fr) 68px;gap:6px}
+.fedadd select,.fedadd input{min-height:36px;padding:5px 7px;font-size:13px}
+.delaynote{
+  background:var(--warm);border:1px solid var(--warm-line);border-radius:12px;
+  padding:10px 12px;font-size:12.5px;line-height:1.55;word-break:keep-all;
+}
+.delaynote b{color:var(--ink)}
+
+/* 독서기록 */
+.readtop{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;
+  display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);
+}
+.rth{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rtog{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.rtt{font-family:var(--f-disp);font-weight:800;font-size:15.5px;display:inline-flex;align-items:center;gap:5px}
+.rtt .chev{font-size:12px;color:var(--muted);transition:transform .2s}
+.rtog[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.rfold{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.rlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ritem{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13.5px;
+}
+.ritem b{font-weight:700}
+.ritem small{color:var(--muted);font-size:12px;margin-left:6px}
+.rdel{border:none;background:none;color:var(--muted);font-size:14px;padding:4px 6px;border-radius:6px}
+.rdel:hover{color:var(--stamp);background:var(--card)}
+
+/* 쉬는 날 추천 */
+.restday{
+  background:var(--warm);border:1.5px solid var(--warm-line);border-radius:16px;
+  padding:13px 14px;display:flex;flex-direction:column;gap:10px;
+}
+.resthead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.resthead b{font-family:var(--f-disp);font-size:15.5px}
+.wchips{display:flex;gap:5px;flex-wrap:wrap}
+.wchip{
+  border:1.5px solid var(--warm-line);background:var(--card);border-radius:999px;
+  padding:4px 10px;font-size:12px;font-weight:700;
+}
+.wchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.restcards{display:grid;grid-template-columns:1fr;gap:7px}
+.restcard{background:var(--card);border:1px solid var(--warm-line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.restcard b{font-size:14px}
+.restcard p{margin:0;font-size:12.5px;color:var(--muted);word-break:keep-all}
+
+/* 오전 / 오후 탭 */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{
+  display:flex;align-items:center;gap:10px;text-align:left;
+  border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;
+  box-shadow:var(--shadow);transition:background .18s, border-color .18s, color .18s;
+}
+.seg button svg{flex:none;width:26px;height:26px}
+.seg b{display:block;font-family:var(--f-disp);font-weight:800;letter-spacing:-.02em;font-size:18px;line-height:1.2}
+.seg span span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.seg button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.seg button[aria-selected="true"] span span{color:inherit;opacity:.85}
+
+/* 진행률 & 도장 점 */
+.prog{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 2px}
+.prog p{margin:0;font-size:14px;color:var(--muted)}
+.prog p b{font-family:var(--f-disp);font-weight:800;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.dots i{width:14px;height:14px;border-radius:50%;border:1.5px dashed var(--line);transition:transform .2s, background .2s}
+.dots i.on{border:none;background:var(--stamp);transform:scale(1.1)}
+.alldone{
+  background:color-mix(in srgb,var(--stamp) 10%,var(--card));
+  border:1.5px solid color-mix(in srgb,var(--stamp) 30%,transparent);
+  border-radius:14px;padding:10px 14px;font-size:13.5px;font-weight:700;
+  display:flex;align-items:center;gap:8px;color:var(--ink);
+}
+
+/* 타임라인 리스트 */
+.list{
+  list-style:none;margin:0;padding:0;background:var(--card);
+  border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);
+}
+.item{
+  display:grid;grid-template-columns:54px minmax(0,1fr) 58px;gap:11px;
+  padding:14px 14px 14px 12px;border-top:1px solid var(--line);position:relative;
+  transition:background .15s;
+}
+.item:first-child{border-top:none}
+.item.now{background:var(--acc-soft)}
+.item.now::before{
+  content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;
+  border-radius:0 4px 4px 0;background:var(--acc);
+}
+.time{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;line-height:1.3;padding-top:3px}
+.time span{display:block;font-weight:500;font-size:11.5px;color:var(--muted)}
+.nowtag{
+  display:inline-block;margin-top:4px;font-size:10px;font-weight:800;
+  background:var(--acc);color:var(--on-acc);border-radius:6px;padding:1px 5px;
+}
+.body{min-width:0;display:flex;flex-direction:column;gap:6px}
+.head{
+  all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  font-family:var(--f-disp);font-weight:800;letter-spacing:-.02em;font-size:17.5px;line-height:1.3;
+}
+.head .chev{font-family:var(--f-body);font-size:11.5px;color:var(--muted);transition:transform .2s}
+.head[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.item.done .head .nm{
+  color:var(--muted);text-decoration:line-through;text-decoration-thickness:1.5px;
+  text-decoration-color:color-mix(in srgb,var(--stamp) 65%,transparent);
+}
+.meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.tag{
+  font-size:11px;font-weight:700;color:var(--c);
+  background:color-mix(in srgb,var(--c) 13%,transparent);
+  border-radius:6px;padding:2px 7px;
+}
+.amtchip{
+  font-size:11px;font-weight:700;color:var(--ink);background:var(--soft);
+  border-radius:6px;padding:2px 7px;font-variant-numeric:tabular-nums;
+}
+
+/* 펼침 상세 */
+.more{display:flex;flex-direction:column;gap:9px;padding-top:6px;margin-right:-69px}
+.more h3{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.more ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.more li{position:relative;padding-left:15px;font-size:13.5px;line-height:1.5;word-break:keep-all}
+.more li::before{
+  content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;
+  border-radius:50%;background:var(--acc);
+}
+.tip{
+  margin:0;font-size:12.5px;color:var(--muted);background:var(--soft);
+  border-radius:10px;padding:8px 10px;word-break:keep-all;
+}
+.specbox{
+  border:1.5px solid var(--warm-line);background:var(--warm);border-radius:12px;
+  padding:10px 12px;display:flex;flex-direction:column;gap:6px;
+}
+.specbox .shead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.specbox b{font-size:13.5px}
+.specbox p{margin:0;font-size:12.5px;line-height:1.5;word-break:keep-all}
+
+/* 칭찬 도장 버튼 */
+.stampcol{display:flex;align-items:flex-start;justify-content:center;padding-top:2px}
+.stampbtn{
+  width:54px;height:54px;border-radius:50%;border:2px dashed var(--line);
+  background:var(--bg);color:var(--muted);display:grid;place-items:center;
+  padding:0;transition:transform .16s cubic-bezier(.34,1.56,.64,1), border-color .15s, background .15s;
+}
+.stampbtn:hover{border-color:var(--stamp);color:var(--stamp)}
+.stampbtn:active{transform:scale(.88)}
+.stampbtn[aria-pressed="true"]{
+  border:2.5px solid var(--stamp);
+  background:color-mix(in srgb,var(--stamp) 10%,var(--card));
+  color:var(--stamp);
+  animation:stampPop .28s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes stampPop{
+  0%{transform:scale(1.22) rotate(-14deg)}
+  60%{transform:scale(.92) rotate(5deg)}
+  100%{transform:scale(1) rotate(-6deg)}
+}
+.stampbtn[aria-pressed="true"] svg{transform:rotate(-8deg)}
+.stampbtn svg{width:38px;height:38px}
+
+/* 편집 모드 */
+.editbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ectrl{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;align-items:center}
+.ectrl button{
+  border:1px solid var(--line);background:var(--soft);border-radius:8px;
+  padding:4px 8px;font-size:12px;font-weight:700;min-height:30px;
+}
+.ectrl button.del{color:var(--stamp);border-color:color-mix(in srgb,var(--stamp) 35%,var(--line))}
+.addpanel{
+  background:var(--card);border:1.5px solid var(--line);border-radius:16px;
+  padding:14px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow);
+}
+.addpanel h3{font-size:15px}
+.optgrid{display:flex;flex-wrap:wrap;gap:6px}
+.optbtn{
+  border:1.5px solid var(--line);background:var(--bg);border-radius:10px;
+  padding:7px 11px;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;
+}
+.optbtn:disabled{opacity:.45;cursor:default}
+.customform{display:grid;grid-template-columns:1fr 84px;gap:8px}
+.dompick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.domchip{
+  border:1.5px solid var(--line);background:var(--bg);border-radius:999px;
+  padding:4px 10px;font-size:12px;font-weight:700;color:var(--muted);
+}
+.domchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+
+/* 카드 섹션 */
+.cardsec{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow);
+}
+.cardsec h2{font-size:17.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.badge{
+  font-size:11px;font-weight:700;color:var(--muted);background:var(--soft);
+  border-radius:999px;padding:2px 8px;vertical-align:middle;
+}
+
+/* 마일스톤 D-Day 체크리스트 */
+.mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.mitem{
+  display:flex;align-items:flex-start;gap:10px;
+  background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:10px 12px;
+}
+.mitem.done{opacity:.6}
+.mitem input[type=checkbox]{width:18px;height:18px;margin-top:2px;accent-color:var(--d-self);flex:none;cursor:pointer}
+.mbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mtop b{font-size:13.5px}
+.mitem.done .mtop b{text-decoration:line-through}
+.dday{
+  font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;
+  background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink);font-variant-numeric:tabular-nums;
+}
+.mbody small{font-size:12px;color:var(--muted);word-break:keep-all}
+
+/* 주간 발달 균형 */
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.daypill{
+  border:1.5px solid var(--line);background:var(--bg);border-radius:12px;
+  padding:7px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-size:11.5px;color:var(--muted);
+}
+.daypill.sel{border-color:var(--ink);background:var(--card);color:var(--ink)}
+.daypill b{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.daypill .dcnt{
+  font-size:10.5px;font-weight:800;color:var(--stamp);
+  background:color-mix(in srgb,var(--stamp) 12%,transparent);
+  border-radius:999px;padding:1px 6px;min-width:22px;text-align:center;
+}
+.daypill .dcnt.z{color:var(--muted);background:transparent}
+.bars{display:flex;flex-direction:column;gap:8px}
+.brow{display:grid;grid-template-columns:54px minmax(0,1fr) 34px;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.brow .bcnt{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12.5px}
+.barbg{height:10px;background:var(--soft);border-radius:999px;overflow:hidden}
+.barfill{height:100%;border-radius:999px;background:var(--acc);transition:width .35s ease}
+.hint{margin:0;font-size:13px;color:var(--ink);background:var(--soft);border-radius:11px;padding:10px 12px;word-break:keep-all}
+
+/* 지난 기록 달력 */
+.pasthead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mnav{display:flex;align-items:center;gap:6px}
+.mnav b{font-size:14.5px;min-width:86px;text-align:center;font-variant-numeric:tabular-nums}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.caldow{font-size:11.5px;font-weight:700;color:var(--muted);padding:4px 0}
+.calcell{
+  border:1.5px solid transparent;background:var(--bg);border-radius:10px;
+  min-height:44px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:13px;font-weight:600;color:var(--ink);
+}
+.calcell.empty{background:transparent;cursor:default}
+.calcell.today{border-color:var(--acc)}
+.calcell.picked{background:var(--ink);color:var(--bg)}
+.calcell.picked .cdot{background:var(--bg)}
+.cdotrow{display:flex;gap:2px;height:6px;align-items:center}
+.cdot{width:5px;height:5px;border-radius:50%;background:var(--stamp)}
+.psum{margin:0;font-size:13px;color:var(--muted)}
+.dayd{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.dayd h3{font-size:14.5px}
+.ddgrid{display:flex;flex-wrap:wrap;gap:6px}
+.ddchip{
+  border:1.5px solid var(--line);background:var(--bg);border-radius:999px;
+  padding:5px 11px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px;
+}
+.ddchip.on{border-color:var(--stamp);background:color-mix(in srgb,var(--stamp) 12%,var(--card));color:var(--stamp)}
+.resetrow{display:flex;justify-content:flex-end}
+
+/* FAQ */
+.faqi{border-top:1px solid var(--line);padding:10px 0}
+.faqi:first-of-type{border-top:none;padding-top:2px}
+.faqi summary{
+  font-size:14px;font-weight:700;cursor:pointer;list-style:none;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.faqi summary::-webkit-details-marker{display:none}
+.faqi summary::after{content:"▾";color:var(--muted);font-size:12px;flex:none}
+.faqi[open] summary::after{transform:rotate(180deg)}
+.faqa{margin-top:8px;font-size:13px;color:var(--muted);line-height:1.6;word-break:keep-all}
+.faqa p{margin:0 0 6px}
+.faqa p:last-child{margin-bottom:0}
+
+/* 푸터 */
+.foot{font-size:12px;color:var(--muted);line-height:1.65;text-align:center;margin:4px 0 0;word-break:keep-all}
+
+/* 모달 & 토스트 */
+.modalbg{
+  position:fixed;inset:0;background:rgba(15,20,25,.48);
+  display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;
+}
+.modal{
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  width:100%;max-width:420px;max-height:85vh;overflow-y:auto;
+  padding:18px;display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 14px 36px rgba(0,0,0,.22);
+}
+.modalhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.modalhead h3{font-size:17px}
+.modalbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.qbooks{display:flex;flex-wrap:wrap;gap:6px}
+.qbook{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600}
+.authgate{
+  position:fixed;inset:0;background:var(--bg);z-index:80;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.authcard{
+  background:var(--card);border:1.5px solid var(--line);border-radius:22px;
+  width:100%;max-width:380px;padding:24px 20px;display:flex;flex-direction:column;gap:14px;
+  box-shadow:0 12px 32px rgba(0,0,0,.1);
+}
+.authcard h2{font-size:21px;display:flex;align-items:center;gap:8px}
+.autherr{
+  background:color-mix(in srgb,var(--stamp) 12%,var(--card));
+  border:1px solid color-mix(in srgb,var(--stamp) 35%,transparent);
+  color:var(--stamp);border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:600;
+}
+.syncpill{
+  font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;
+  border:1.5px solid var(--line);background:var(--card);color:var(--muted);
+  display:inline-flex;align-items:center;gap:5px;
+}
+.syncpill.on{
+  border-color:color-mix(in srgb,var(--d-self) 40%,transparent);
+  background:color-mix(in srgb,var(--d-self) 11%,var(--card));color:var(--d-self);
+}
+.msform{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px;margin-top:4px}
+.msform input{min-height:36px;padding:5px 8px;font-size:13px}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);
+  background:var(--ink);color:var(--bg);border-radius:999px;
+  padding:10px 18px;font-size:13.5px;font-weight:700;z-index:60;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);max-width:90vw;text-align:center;
+}
+
+@media (max-width:420px){
+  .ttl{font-size:24px}
+  .feedgrid{grid-template-columns:1fr}
+  .item{grid-template-columns:48px minmax(0,1fr) 52px;gap:9px;padding:12px 10px}
+  .more{margin-right:-61px}
+  .stampbtn{width:48px;height:48px}
+  .stampbtn svg{width:34px;height:34px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-sec="am">
+  <header class="top">
+    <div class="utilbar">
+      <span class="agepill" id="agePill">👶 생후 7개월</span>
+      <div class="utilbtns">
+        <button type="button" class="syncpill" id="syncBtn" title="클라우드 동기화 설정">☁️ 로컬 모드</button>
+        <button type="button" class="iconbtn" id="soundBtn" aria-label="도장 소리 켜기/끄기" title="도장 소리">🔊</button>
+        <button type="button" class="iconbtn" id="themeBtn" aria-label="화면 테마 바꾸기" title="라이트/다크 모드">🌙</button>
+      </div>
+    </div>
+
+    <div class="daynav">
+      <button class="dnav" id="dayPrev" type="button" aria-label="이전 날">‹</button>
+      <p class="eyebrow" id="todayText" aria-live="polite"></p>
+      <button class="dnav" id="dayNext" type="button" aria-label="다음 날">›</button>
+      <button class="linkbtn" id="dayToday" type="button" hidden>오늘로</button>
+    </div>
+
+    <h1 class="ttl">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <path d="M41.74 78.8 A62 62 0 0 1 156.19 73.8" fill="none" stroke="var(--morning)" stroke-width="20" stroke-linecap="round"></path>
+        <path d="M139.9 81.4 L172.5 66.2 L167 97 Z" fill="var(--morning)" stroke="var(--morning)" stroke-width="7" stroke-linejoin="round"></path>
+        <g transform="rotate(180 100 100)">
+          <path d="M41.74 78.8 A62 62 0 0 1 156.19 73.8" fill="none" stroke="var(--evening)" stroke-width="20" stroke-linecap="round"></path>
+          <path d="M139.9 81.4 L172.5 66.2 L167 97 Z" fill="var(--evening)" stroke="var(--evening)" stroke-width="7" stroke-linejoin="round"></path>
+        </g>
+        <path d="M80 102 L95 117 L122 87" fill="none" stroke="var(--ink)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      <span><em id="kidName">우리 아기</em>의 오늘 루틴</span>
+    </h1>
+
+    <div class="ages" id="ages" role="group" aria-label="이한이 성장 단계"></div>
+
+    <details class="set">
+      <summary>아이 이름 · 생년월일 · 시작 시각</summary>
+      <div class="setgrid">
+        <label for="nameIn">아이 이름
+          <input class="field" id="nameIn" placeholder="예: 이한이" maxlength="10">
+        </label>
+        <label for="birthIn">생년월일
+          <input class="field" type="date" id="birthIn">
+        </label>
+        <label for="amIn" id="amLabel">기상 시각 (첫수)
+          <input class="field" type="time" id="amIn">
+        </label>
+        <label for="pmIn" id="pmLabel">오후 시작 시각
+          <input class="field" type="time" id="pmIn">
+        </label>
+      </div>
+    </details>
+  </header>
+
+  <!-- 이한이 맞춤: 수유량 · 이유식 · 침독 케어 유연 트래커 -->
+  <section class="feedcard" id="feedCard" aria-labelledby="feedH">
+    <div class="feedhead">
+      <h2 id="feedH">🍼 오늘 수유 · 이유식 기록</h2>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="goalbadge" id="milkBadge">분유 0 / 600ml</span>
+        <button type="button" class="btn sm" id="editFeedBtn">방식 고치기</button>
+      </div>
+    </div>
+
+    <div class="feeded" id="feedEditor" hidden>
+      <div>
+        <h3>빠른 방식 전환 (프리셋)</h3>
+        <div class="presets" id="feedPresets" style="margin-top:6px"></div>
+      </div>
+      <div class="goalgrid">
+        <label>하루 수유 목표 (ml)
+          <input class="field" type="number" id="milkGoalIn" min="0" max="1200" step="50">
+        </label>
+        <label>하루 이유식 목표 (g)
+          <input class="field" type="number" id="solidGoalIn" min="0" max="900" step="20">
+        </label>
+      </div>
+      <div>
+        <h3>기본 수유 · 이유식 항목 구성 (이름 / 빠른채우기 값)</h3>
+        <div class="fedrows" id="feedEditRows" style="margin-top:6px"></div>
+      </div>
+      <form class="fedadd" id="feedAddForm">
+        <select class="field" id="feedAddType" aria-label="종류">
+          <option value="milk">수유 (ml)</option>
+          <option value="solid">이유식 (g)</option>
+        </select>
+        <input class="field" id="feedAddName" placeholder="예: 보충수유, 과일간식" maxlength="14" required>
+        <input class="field" id="feedAddDef" type="number" min="10" max="400" step="10" value="100" aria-label="기본 양">
+        <button type="submit" class="btn pri sm" style="grid-column:1/-1">+ 기본 항목에 추가</button>
+      </form>
+    </div>
+
+    <div class="feedgrid">
+      <div class="fbox">
+        <div class="ft"><span>하루 수유 총량</span><span id="milkGoalLbl">목표 600ml+</span></div>
+        <div class="fv" id="milkTotal">0<small>ml</small></div>
+        <div class="fbar"><i id="milkBar" style="width:0%;background:var(--d-cog)"></i></div>
+        <div class="fslots" id="milkSlots"></div>
+        <button type="button" class="fquickadd" id="addTodayMilkBtn">+ 오늘 수유 1회 추가</button>
+      </div>
+      <div class="fbox">
+        <div class="ft"><span>하루 이유식 총량</span><span id="solidGoalLbl">목표 220g+</span></div>
+        <div class="fv" id="solidTotal">0<small>g</small></div>
+        <div class="fbar"><i id="solidBar" style="width:0%;background:var(--d-lang)"></i></div>
+        <div class="fslots" id="solidSlots"></div>
+        <button type="button" class="fquickadd" id="addTodaySolidBtn">+ 오늘 이유식·간식 추가</button>
+      </div>
+    </div>
+
+    <div class="carestrip" id="careStrip" role="group" aria-label="오늘 케어 체크"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="eyebrow" id="feedHint">식후 보충 분유 대신 빨대컵 물로 마무리해요</span>
+      <button type="button" class="linkbtn" id="toggleDelayBtn">낮잠 밀렸을 때 대처법 ▾</button>
+    </div>
+    <div class="delaynote" id="delayNote" hidden>
+      <b>낮잠 2가 늦어져 2차 분유 시간이 밀렸다면?</b><br>
+      ① 낮 분유를 아예 빼지 말고 <b>120~150ml만 가볍게</b> 먹여 하루 총량(600ml+)을 지켜주세요.<br>
+      ② 마지막 낮잠 3은 16:15 전 안 자면 생략하고, <b>2차 이유식을 16:30~17:00</b>로 맞춘 뒤 <b>18:30~19:00 막수(220~240ml)</b>로 연결해요.
+    </div>
+  </section>
+
+  <!-- 독서기록 -->
+  <section class="readtop" aria-labelledby="rk">
+    <div class="rth">
+      <button type="button" class="rtog" id="readToggle" aria-expanded="false" aria-controls="readFold">
+        <span class="rtt" id="rk">📚 독서기록 <span class="chev" aria-hidden="true">▾</span></span>
+        <span class="sub" id="readCnt">이날 0권 · 누적 0권</span>
+      </button>
+      <button type="button" class="btn pri sm" id="openBookModal">+ 책 기록</button>
+    </div>
+    <div class="rfold" id="readFold" hidden>
+      <ul class="rlist" id="readList"></ul>
+    </div>
+  </section>
+
+  <!-- 주말·쉬는 날 놀이 추천 -->
+  <section class="restday" id="restDay" aria-label="주말·쉬는 날 놀이 추천" hidden>
+    <div class="resthead">
+      <b>🌤️ 주말 추천 놀이 (<span id="restStageLabel">7~8개월</span>)</b>
+      <div class="wchips" id="weatherChips" role="group" aria-label="오늘 날씨"></div>
+    </div>
+    <div class="restcards" id="restCards"></div>
+  </section>
+
+  <!-- 오전 / 오후 (또는 등원 전 / 하원 후) 탭 -->
+  <div class="seg" role="tablist" aria-label="시간대">
+    <button role="tab" id="tab-am" data-sec="am" aria-selected="true" type="button">
+      <svg viewBox="0 0 26 26" aria-hidden="true">
+        <circle cx="13" cy="13" r="5.5" fill="currentColor"/>
+        <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M13 2.5v3M13 20.5v3M2.5 13h3M20.5 13h3M5.6 5.6l2.1 2.1M18.3 18.3l2.1 2.1M5.6 20.4l2.1-2.1M18.3 7.7l2.1-2.1"/>
+        </g>
+      </svg>
+      <span><b id="tabAmTitle">오전 일과</b><span id="rng-am">05:45 ~ 11:30</span></span>
+    </button>
+    <button role="tab" id="tab-pm" data-sec="pm" aria-selected="false" type="button">
+      <svg viewBox="0 0 26 26" aria-hidden="true">
+        <path d="M17.5 3.5a9.5 9.5 0 1 0 5 15.2A8 8 0 0 1 17.5 3.5z" fill="currentColor"/>
+      </svg>
+      <span><b id="tabPmTitle">오후 · 밤잠</b><span id="rng-pm">12:00 ~ 19:00</span></span>
+    </button>
+  </div>
+
+  <div class="prog">
+    <p><b id="cnt">0 / 0</b> 도장</p>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </div>
+  <div class="alldone" id="allDone" hidden>🎉 이 시간대 도장을 모두 찍었어요! 아기도 엄마·아빠도 수고 많았어요.</div>
+
+  <ul class="list" id="list"></ul>
+
+  <div class="editbar">
+    <span class="eyebrow" id="editHint">활동 이름을 누르면 월령 맞춤 팁이 열려요</span>
+    <button class="btn sm" id="editBtn" type="button">루틴 고치기</button>
+  </div>
+
+  <section class="addpanel" id="addPanel" hidden>
+    <div>
+      <h3>놀이 · 케어 골라 넣기</h3>
+      <p class="sub">현재 보고 있는 시간대(<span id="addSecName">오전 일과</span>)에 바로 추가돼요</p>
+    </div>
+    <div class="optgrid" id="optGrid"></div>
+
+    <div><h3>직접 활동 만들기</h3></div>
+    <form class="customform" id="customForm">
+      <input class="field" id="customName" placeholder="활동 이름 (예: 촉감 놀이)" maxlength="24" required>
+      <input class="field" id="customMin" type="number" min="5" max="120" step="5" value="20" aria-label="소요 시간(분)">
+      <div class="dompick" id="customDoms" role="group" aria-label="발달 영역 선택"></div>
+      <button type="submit" class="btn pri" style="grid-column:1/-1">+ 이 시간대에 추가</button>
+    </form>
+
+    <div style="display:flex;justify-content:flex-end">
+      <button type="button" class="linkbtn" id="resetSecBtn">이 단계 기본 루틴으로 되돌리기</button>
+    </div>
+  </section>
+
+  <!-- 이한이 다가오는 주요 일정 · 마일스톤 체크리스트 -->
+  <section class="cardsec" aria-labelledby="msH">
+    <div>
+      <h2 id="msH">🗓️ 다가오는 성장 · 준비 일정</h2>
+      <p class="sub">검진 · 어린이집 입소 · 첫돌 일정을 D-Day로 챙겨요</p>
+    </div>
+    <ul class="mlist" id="milestoneList"></ul>
+    <form class="msform" id="msAddForm">
+      <input class="field" type="date" id="msDateIn" required aria-label="일정 날짜">
+      <input class="field" type="text" id="msTitleIn" placeholder="새 일정 추가 (예: 영유아 검진)" maxlength="36" required>
+      <input class="field" type="text" id="msNoteIn" placeholder="메모 (선택)" maxlength="60" style="grid-column:1/-1">
+      <button type="submit" class="btn sm" style="grid-column:1/-1">+ 일정 추가</button>
+    </form>
+  </section>
+
+  <!-- 이번 주 발달 균형 -->
+  <section class="cardsec" aria-labelledby="wk">
+    <div>
+      <h2 id="wk">이번 주 발달 균형</h2>
+      <p class="sub">최근 7일 동안 찍은 도장을 6개 발달 영역(K-DST)별로 모았어요</p>
+    </div>
+    <div class="days" id="days"></div>
+    <div class="bars" id="bars"></div>
+    <p class="hint" id="hint"></p>
+  </section>
+
+  <!-- 지난 기록 달력 -->
+  <section class="cardsec" aria-labelledby="ps">
+    <div class="pasthead">
+      <div>
+        <h2 id="ps">지난 기록</h2>
+        <p class="sub">날짜를 누르면 그날 찍은 도장과 분유·이유식 요약이 보여요</p>
+      </div>
+      <div class="mnav">
+        <button class="btn sm" id="pastPrev" type="button" aria-label="이전 달">‹</button>
+        <b id="pastMon" aria-live="polite"></b>
+        <button class="btn sm" id="pastNext" type="button" aria-label="다음 달">›</button>
+      </div>
+    </div>
+    <div class="cal" id="cal"></div>
+    <p class="psum" id="pastSum"></p>
+    <div class="dayd" id="dayDetail" aria-live="polite"></div>
+    <div class="resetrow">
+      <button type="button" class="linkbtn" id="resetHistBtn">도장 기록 처음부터 다시 하기</button>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="cardsec" aria-labelledby="faqT">
+    <h2 id="faqT">📌 아기 루틴 활용 팁</h2>
+    <details class="faqi">
+      <summary>Q. 7~8개월 단계에서 9~10개월·어린이집 단계로 언제 바꾸나요?</summary>
+      <div class="faqa"><p>2027년 1월(생후 9개월) 후기 이유식 3끼를 시작할 때 <b>9~10개월</b> 칩을, 2027년 3월 2일 어린이집 등원을 시작할 때 <b>11~12개월</b> 칩을 누르시면 시간표와 탭 이름(등원 전/하원 후)이 자동으로 전환돼요.</p></div>
+    </details>
+    <details class="faqi">
+      <summary>Q. 턱 침독 케어는 타임라인에서 어떻게 챙기나요?</summary>
+      <div class="faqa"><p>상단 케어 칩에서 '식전 바세린 코팅', '미온수 세안', '잠든 후 장벽 보습'을 원탭으로 체크할 수 있어요. 처방 연고는 진물이나 딱지가 없을 때 소아과 지시대로 잠든 직후 얇게 도포하고 10~15분 뒤 장벽 연고로 덮어 주세요.</p></div>
+    </details>
+    <details class="faqi">
+      <summary>Q. 기록은 어디에 저장되나요?</summary>
+      <div class="faqa"><p>모든 도장, 수유·이유식 기록, 독서기록, 마일스톤 체크는 현재 브라우저(이 기기)에 자동 저장돼요. 별도 로그인 없이 바로 이어서 쓰실 수 있어요.</p></div>
+    </details>
+  </section>
+
+  <p class="foot">
+    우리 아기의 하루 리듬과 성장 속도에 맞춰 편하게 조절해 보세요.<br>
+    모든 기록은 외부 전송 없이 이 기기의 브라우저에만 보관돼요.
+  </p>
+</div>
+
+<!-- 책 기록 모달 -->
+<div class="modalbg" id="bookModalBg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bookModalTitle">
+    <div class="modalhead">
+      <h3 id="bookModalTitle">📚 오늘 읽은 책 기록</h3>
+      <button type="button" class="iconbtn" id="closeBookModal" aria-label="닫기">✕</button>
+    </div>
+    <form id="bookForm" style="display:flex;flex-direction:column;gap:10px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted)">
+        책 제목
+        <input class="field" id="bookTitleIn" placeholder="예: 달님 안녕" maxlength="40" required>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted)">
+        한 줄 반응 메모 (선택)
+        <input class="field" id="bookMemoIn" placeholder="예: 까꿍 페이지에서 활짝 웃었어요" maxlength="60">
+      </label>
+      <div>
+        <p class="eyebrow" style="margin-bottom:6px">영아 추천 보드북·초점책 빠르게 넣기</p>
+        <div class="qbooks" id="quickBooks"></div>
+      </div>
+      <div class="modalbtns">
+        <button type="button" class="btn" id="cancelBookBtn">닫기</button>
+        <button type="submit" class="btn pri">기록 저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 확인 모달 -->
+<div class="modalbg" id="askModalBg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <div class="modalhead"><h3 id="askTitle">확인</h3></div>
+    <p id="askMsg" style="margin:0;font-size:14px;color:var(--muted);word-break:keep-all"></p>
+    <div class="modalbtns">
+      <button type="button" class="btn" id="askNo">그대로 두기</button>
+      <button type="button" class="btn danger" id="askYes">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 베이비타임 방식 가족 로그인 · 회원가입 · 초대코드 합류 화면 -->
+<div class="authgate" id="authGate" hidden>
+  <div class="authcard">
+    <h2>🔒 우리 아기 루틴 로그인</h2>
+    <p class="sub" style="margin:0">각자 계정으로 로그인한 뒤 <b>초대 코드</b>로 아내·남편과 아기 방을 안전하게 공유할 수 있어요.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+      <button type="button" class="btn sm pri" id="modeLoginBtn">로그인</button>
+      <button type="button" class="btn sm" id="modeSignupBtn">회원가입</button>
+    </div>
+    <div class="autherr" id="authErr" hidden></div>
+    <form id="authForm" style="display:flex;flex-direction:column;gap:10px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)">
+        이메일
+        <input class="field" type="email" id="authEmail" placeholder="mom@example.com" autocomplete="username" required>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)">
+        비밀번호 (6자 이상)
+        <input class="field" type="password" id="authPass" placeholder="비밀번호 입력" autocomplete="current-password" minlength="6" required>
+      </label>
+      <button type="submit" class="btn pri" id="authSubmitBtn">로그인</button>
+    </form>
+    <button type="button" class="linkbtn" id="authOfflineBtn" style="align-self:center">이 기기에서만 로컬로 체험하기</button>
+  </div>
+</div>
+
+<!-- 클라우드 동기화 설정 모달 -->
+<div class="modalbg" id="syncModalBg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modalhead">
+      <h3 id="syncModalTitle">☁️ 부부 실시간 동기화 (Supabase)</h3>
+      <button type="button" class="iconbtn" id="closeSyncModal" aria-label="닫기">✕</button>
+    </div>
+    <p class="sub" style="margin:0" id="syncStatusDesc">Supabase 프로젝트 URL과 Anon Key를 입력하면 엄마·아빠 폰이 실시간으로 자동 동기화돼요.</p>
+    <div id="syncLoggedInBox" hidden style="display:flex;flex-direction:column;gap:10px">
+      <p style="margin:0;font-size:13.5px;font-weight:700" id="syncUserText"></p>
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="font-size:12px;font-weight:700;color:var(--muted)">우리 가족 초대 코드</span>
+          <b id="inviteCodeVal" style="font-size:18px;letter-spacing:.14em;color:var(--d-self)">------</b>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn sm pri" id="copyInviteBtn">📋 초대 코드 복사</button>
+          <button type="button" class="btn sm" id="syncPullBtn">지금 새로고침</button>
+        </div>
+        <p style="margin:0;font-size:11.5px;color:var(--muted)" id="memberListText">공유 멤버 불러오는 중…</p>
+      </div>
+      <form id="joinFamilyForm" style="display:grid;grid-template-columns:1fr auto;gap:6px">
+        <input class="field" id="joinCodeIn" placeholder="배우자 초대 코드 6자리 입력" maxlength="8" style="text-transform:uppercase;min-height:38px">
+        <button type="submit" class="btn sm">가족 합류</button>
+      </form>
+      <div style="display:flex;justify-content:flex-end">
+        <button type="button" class="btn sm danger" id="syncLogoutBtn">로그아웃</button>
+      </div>
+    </div>
+    <form id="syncCfgForm" style="display:flex;flex-direction:column;gap:8px">
+      <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--muted)">
+        Supabase Project URL
+        <input class="field" type="url" id="sbUrlIn" placeholder="https://xxxx.supabase.co">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--muted)">
+        Supabase Anon Key
+        <input class="field" type="text" id="sbKeyIn" placeholder="eyJhbGciOi...">
+      </label>
+      <div class="modalbtns">
+        <button type="button" class="btn" id="cancelSyncBtn">닫기</button>
+        <button type="submit" class="btn pri">연결 및 로그인</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'ihan_routine_tracker_v1';
+
+  const DOM = {
+    gross: { n: '대근육', c: 'var(--d-gross)' },
+    fine:  { n: '소근육', c: 'var(--d-fine)' },
+    cog:   { n: '인지',   c: 'var(--d-cog)' },
+    lang:  { n: '언어',   c: 'var(--d-lang)' },
+    emo:   { n: '사회성', c: 'var(--d-emo)' },
+    self:  { n: '자조',   c: 'var(--d-self)' }
+  };
+
+  const STAGES = [
+    { id: 'm7',  n: '7~8개월',  s: '중기·분유분리', amTab: '오전 일과', pmTab: '오후 · 밤잠', defAm: '05:45', defPm: '12:00', showFeed: true },
+    { id: 'm9',  n: '9~10개월', s: '후기 3끼',     amTab: '오전 일과', pmTab: '오후 · 밤잠', defAm: '06:00', defPm: '12:30', showFeed: true },
+    { id: 'm11', n: '11~12개월',s: '어린이집·돌',  amTab: '등원 전',   pmTab: '하원 후',     defAm: '06:30', defPm: '15:30', showFeed: false },
+    { id: 'y1',  n: '만 1~2세+',s: '유아 루틴',    amTab: '등원 전',   pmTab: '하원 후',     defAm: '07:00', defPm: '16:00', showFeed: false }
+  ];
+
+  const LIB = {
+    // 7~10개월 영아 핵심 루틴
+    first_milk: {
+      name: '기상 & 1차 분유 (첫수)', min: 30, dom: ['self', 'emo'], badge: '200~240ml',
+      ideas: {
+        m7: ['밤잠 10~11시간 통잠 후 첫수 200~240ml 든든히 먹이기', '눈 맞추며 "아기 잘 잤어!" 밝게 아침 인사 나누기'],
+        m9: ['기상 직후 첫수 200ml 수유 후 1시간 뒤 아침 이유식 준비', '커튼을 함께 열며 아침 햇살 보여주기'],
+        m11: ['아침 생우유·분유로 가볍게 하루 시작하기'],
+        y1: ['일어나서 물 한 모금 마시고 아침 인사하기']
+      },
+      tip: '기상 직후 1차 분유를 든든히 채워야 오전 9:30~10:00 첫 이유식까지 4시간 텀이 깔끔하게 유지돼요.'
+    },
+    tummy_play: {
+      name: '오전 대근육 · 앉기/배밀이 놀이', min: 45, dom: ['gross', 'cog'],
+      ideas: {
+        m7: ['좋아하는 장난감을 팔 닿을 듯 말 듯 놓아 배밀이·기기 유도하기', '쿠션 받쳐 혼자 앉아 두 손으로 장난감 탐색하기'],
+        m9: ['소파나 매트 잡고 일어서기 연습하며 하체 힘 기르기', '낮은 쿠션 장애물을 넘어 장난감 잡으러 가기'],
+        m11: ['걸음마 보조기나 손잡고 아장아장 몇 걸음 걷기'],
+        y1: ['공 굴리기·쿠션 건너기 등 신나는 신체 놀이']
+      },
+      tip: '낮잠 1 전에 충분히 몸을 움직여야 오전 낮잠이 깊고 규칙적으로 이어져요.'
+    },
+    nap1: {
+      name: '오전 낮잠 1', min: 60, dom: ['self'],
+      ideas: {
+        m7: ['기상 후 약 2시간~2시간 15분 깨어있는 시간(깨시) 뒤 재우기', '약 1시간 내외로 자고 일어나면 1차 이유식 컨디션 최상!'],
+        m9: ['오전 9:30~10:30 사이 1시간 안팎으로 안정적인 첫 낮잠'],
+        m11: ['어린이집 일과에 맞춰 오전 낮잠을 점차 짧게 줄여가는 시기'],
+        y1: ['오전에는 활동 위주, 점심 후 낮잠 1회로 정리']
+      },
+      tip: '낮잠 1에서 깬 직후 30분 이내에 이유식을 먹이면 졸음 짜증 없이 훨씬 잘 먹어요.'
+    },
+    solid1: {
+      name: '1차 이유식 (중기 7~8배죽)', min: 30, dom: ['self', 'fine'], badge: '100~130g', special: 'solid',
+      ideas: {
+        m7: ['오트밀·감자 등으로 되직한 7~8배죽(100~130g) 단독 섭취 목표', '식전 턱·입 주변 바세린 코팅 후 시작, 식후 보충 분유 대신 빨대컵 물!'],
+        m9: ['하루 3끼 후기 이유식(무른 진밥) + 핑거푸드 집어 먹기 연습', '식사 끝 신호로 "맘마 다 먹었다!" 하며 빨대컵 물 마시기'],
+        m11: ['아침 유아식·완료기 진밥을 숟가락과 손으로 즐겁게 먹기'],
+        y1: ['스스로 숟가락·포크를 사용해 아침 식사하기']
+      },
+      tip: '이유식 직후 젖병을 찾으면 빨대컵에 미지근한 물을 주고, 바로 거울 보기·창밖 구경으로 10분 시선을 돌려보세요.'
+    },
+    sense_book: {
+      name: '감각 놀이 · 보드북 읽기', min: 30, dom: ['fine', 'lang'], special: 'read',
+      ideas: {
+        m7: ['촉감책·까꿍책 1권 넘기며 의성어·의태어 크게 들려주기', '치발기·오볼·실리콘 블록을 양손으로 옮겨 쥐며 소근육 자극'],
+        m9: ['상자에서 손수건 뽑기, 컵 안에 블록 넣었다 빼기 까꿍 놀이', '그림 속 동물이나 과일을 손가락으로 가리키며 이름 말하기'],
+        m11: ['짧은 그림책 1~2권 읽고 "멍멍", "빵빵" 소리 따라 하기'],
+        y1: ['아이가 고른 그림책 읽고 간단한 질문 주고받기']
+      },
+      tip: '7~8개월에는 내용을 다 읽기보다 엄마·아빠의 다정한 억양과 까꿍 리액션 자체가 최고의 언어 자극이에요.'
+    },
+    nap2: {
+      name: '오후 낮잠 2', min: 90, dom: ['self'],
+      ideas: {
+        m7: ['12:00~13:30 사이 1시간~1시간 30분 푹 자는 핵심 낮잠', '낮잠이 길어져 14시쯤 깨면 2차 분유 양을 120~150ml로 조절해요'],
+        m9: ['오후 13:00~14:30 사이 1시간 반 내외 깊은 낮잠'],
+        m11: ['어린이집 낮잠 시간(13:00~15:00)에 맞춰 리듬 유지하기'],
+        y1: ['점심 후 1시간 반~2시간 낮잠']
+      },
+      tip: '낮잠 2에 막 잠들었을 때가 턱 침독 처방 연고나 장벽 연고를 손에 안 묻히고 바르기 좋은 타이밍이에요.'
+    },
+    mid_milk: {
+      name: '2차 분유 (낮 단독 수유)', min: 30, dom: ['self'], badge: '150~200ml',
+      ideas: {
+        m7: ['낮잠 2 기상 직후 200ml 단독 수유 (1차 이유식 후 약 4시간 텀)', '낮잠이 밀려 14시 이후라면 120~150ml만 가볍게 주어 저녁 이유식 확보!'],
+        m9: ['후기 3끼 정착 후 낮 분유를 점차 줄여 간식(과일·요거트)으로 전환'],
+        m11: ['하원 후 과일·치즈 등 오후 간식과 빨대컵 물 챙기기'],
+        y1: ['손 씻고 오후 간식 먹으며 하루 이야기 나누기']
+      },
+      tip: '7~8개월은 아직 하루 분유 600ml 이상이 필요해 낮 분유를 완전히 빼기보다 시간 밀릴 때만 양을 조절해요.'
+    },
+    nap3: {
+      name: '오후 마지막 낮잠 3 (짧게)', min: 35, dom: ['self'],
+      ideas: {
+        m7: ['15:00~16:00 사이 30~40분 짧은 쪽잠 (늦어도 16:35 전 기상)', '16:15까지 안 자면 과감히 생략하고 저녁 이유식·밤잠을 30분 앞당겨요'],
+        m9: ['생후 9개월 전후부터 낮잠 3은 자연스럽게 사라지고 낮잠 2회로 정착!'],
+        m11: ['하원 후 짧은 휴식 또는 자유 놀이 시간'],
+        y1: ['하원 후 신체·역할 놀이 시간']
+      },
+      tip: '막수(18:30)와 7시 밤잠을 지키려면 마지막 낮잠은 40분을 넘기지 않는 것이 포인트예요.'
+    },
+    solid2: {
+      name: '2차 이유식 (이른 저녁)', min: 30, dom: ['self', 'fine'], badge: '100~130g', special: 'solid',
+      ideas: {
+        m7: ['마지막 낮잠 깬 직후 16:30~17:00 단독 이유식 (100~130g)', '보충 분유는 생략하고 빨대컵 물만 주어 18:30 막수까지 2시간 텀 확보!'],
+        m9: ['저녁 후기 이유식 + 부드러운 채소 스틱이나 귤 과육(속껍질 제거) 소량'],
+        m11: ['가족과 함께 앉아 유아식 저녁 식사하기'],
+        y1: ['반찬 이름 말하며 즐겁게 저녁 식사하기']
+      },
+      tip: '귤 같은 산도 있는 과일을 줄 때는 식전 바세린 코팅 + 하얀 속껍질 제거 + 하루 반 개 이내로 챙겨주세요.'
+    },
+    bath_skin: {
+      name: '목욕 & 턱 침독 장벽 보습', min: 30, dom: ['self', 'emo'],
+      ideas: {
+        m7: ['따뜻한 물놀이로 기분 전환 후 미온수로 턱 주변 부드럽게 헹구기', '가제수건으로 문지르지 말고 톡톡 건조 → 턱은 로션 대신 바세린·비판텐 장벽 코팅'],
+        m9: ['욕조에 앉아 물컵 붓기·오리 인형 잡기 감각 놀이', '목욕 후 전신 보습과 턱·입가 장벽 크림 마무리'],
+        m11: ['목욕 장난감 함께 정리하고 잠옷 갈아입기'],
+        y1: ['거품으로 팔다리 씻어보고 로션 톡톡 바르기']
+      },
+      tip: '침독이 붉을 때는 물티슈 대신 미온수로 씻기고, 축축해진 턱받이는 바로 새것으로 갈아주세요.'
+    },
+    last_milk: {
+      name: '3차 분유 (막수) & 7시 밤잠', min: 30, dom: ['self', 'emo'], badge: '220~240ml',
+      ideas: {
+        m7: ['18:30~19:00 막수 220~240ml 든든히 채우고 7시 취침 루틴!', '조명 낮추고 자장가·토닥임 → 잠든 직후 턱 장벽 연고(필요시 처방 연고) 얇게 도포'],
+        m9: ['막수 후 거즈·실리콘 칫솔로 치아·잇몸 부드럽게 닦고 수면 의식'],
+        m11: ['잠자리 그림책 1권 읽고 불 끄며 "잘 자" 인사하기'],
+        y1: ['잠자리 독서 2권 후 포근하게 취침']
+      },
+      tip: '막수를 넉넉히 먹고 7시 전후에 잠들면 새벽 5:30~6:00까지 10~11시간 통잠 리듬이 탄탄해져요.'
+    },
+    // 11개월+ 어린이집 / 유아 전용 & 선택 추가 활동
+    daycare_prep: {
+      name: '아침 식사 & 등원 준비', min: 45, dom: ['self', 'fine'],
+      ideas: {
+        m7: ['아침 이유식 및 외출 준비'],
+        m9: ['아침 이유식(후기) 및 외출 가방 챙기기'],
+        m11: ['간단한 아침 식사 후 등원 가방(여벌옷·기저귀·빨대컵·약병) 체크하기'],
+        y1: ['아침 식사, 양치, 옷 입고 현관문 앞에서 준비물 확인하기']
+      },
+      tip: '어린이집 적응기(첫 1~2주)에는 단축 등원으로 시작해 점심·낮잠까지 천천히 늘려가게 돼요.'
+    },
+    lunch_solid: {
+      name: '점심 이유식 (후기 2끼째)', min: 30, dom: ['self', 'fine'], badge: '120~150g',
+      ideas: {
+        m7: ['중기 2끼 시기에는 오전/오후 2끼로 충분해요'],
+        m9: ['12:30~13:00 점심 이유식 추가! 하루 3끼 리듬으로 낮 분유를 서서히 정리해요'],
+        m11: ['어린이집 점심 식사 시간과 맞춰 집에서도 12시경 식사'],
+        y1: ['점심 식사 및 정리']
+      },
+      tip: '9~10개월 후기 3끼로 넘어가면 낮 분유는 자연스럽게 줄어들고 아침 첫수 + 밤잠 막수 2회로 정리돼요.'
+    },
+    straw_cup: {
+      name: '빨대컵 물 마시기 연습', min: 10, dom: ['fine', 'self'],
+      ideas: {
+        m7: ['이유식 직후 빨대컵에 미지근한 물·보리차 20~30ml 제공해 식사 마무리 습관 들이기'],
+        m9: ['스스로 양손으로 빨대컵 손잡이를 잡고 마시는 연습'],
+        m11: ['어린이집 등원 전 개인 빨대컵으로 혼자 물 마시기 완성하기'],
+        y1: ['목마를 때 스스로 컵에 물 마시기']
+      },
+      tip: '어린이집 입소(2027년 3월) 전에 빨대컵 사용에 익숙해지면 원 적응이 훨씬 수월해요.'
+    },
+    stroll: {
+      name: '유모차 동네 산책 · 바깥 바람', min: 30, dom: ['gross', 'cog'],
+      ideas: {
+        m7: ['유모차 타고 나무·하늘·지나가는 차 구경하며 시각·청각 자극 주기'],
+        m9: ['공원 벤치에 잠시 내려 나뭇잎·바람을 손으로 느껴보기'],
+        m11: ['아기띠·유모차로 동네 한 바퀴 돌며 강아지·버스 가리키기'],
+        y1: ['동네 공원 산책하며 자연물 관찰하기']
+      },
+      tip: '오전이나 이른 오후 햇볕을 15~20분 쐬면 밤잠 멜라토닌 분비에도 큰 도움이 돼요.'
+    },
+    music_play: {
+      name: '동요 · 리듬 신체 놀이', min: 15, dom: ['lang', 'emo'],
+      ideas: {
+        m7: ['무릎에 앉혀 "짝짜꿍·곤지곤지·도리도리" 손유희 노래 부르기'],
+        m9: ['딸랑이·마라카스를 흔들며 노래 박자에 맞춰 몸 흔들기'],
+        m11: ['좋아하는 동요에 맞춰 박수 치고 엉덩이 들썩이기'],
+        y1: ['율동 동요 따라 추며 단어 말해보기']
+      },
+      tip: '아빠·엄마의 육성으로 부르는 짧은 손유희 노래가 아기 애착과 언어 발달에 최고예요.'
+    },
+    finger_food: {
+      name: '핑거푸드 · 촉감 탐색 간식', min: 15, dom: ['fine', 'self'],
+      ideas: {
+        m7: ['쌀떡뻥이나 찐 고구마 스틱을 손에 쥐여주어 스스로 입에 가져가기 연습'],
+        m9: ['부드럽게 찐 당근·브로콜리·바나나 조각을 엄지·검지로 집어 먹기'],
+        m11: ['과일(귤 속껍질 제거, 배, 사과 찐 것)과 치즈 간식 먹기'],
+        y1: ['포크로 과일 찍어 먹기 연습']
+      },
+      tip: '처음 주는 식재료(예: 귤)는 오전에 1~2조각 소량으로 시작해 2~3일 피부·변 상태를 살펴보세요.'
+    },
+    peekaboo: {
+      name: '까꿍 · 대상영속성 놀이', min: 15, dom: ['cog', 'emo'],
+      ideas: {
+        m7: ['손수건으로 엄마 얼굴이나 장난감을 가렸다 "까꿍!" 하며 대상영속성 기르기'],
+        m9: ['컵 아래 장난감을 숨기고 "어디 갔지?" 함께 찾아보기'],
+        m11: ['이불 뒤에 숨어 찾기 놀이하며 깔깔 웃기'],
+        y1: ['간단한 숨바꼭질과 보물찾기 놀이']
+      },
+      tip: '7~9개월은 분리불안이 시작되는 시기라 까꿍 놀이가 "안 보여도 다시 돌아온다"는 믿음을 키워줘요.'
+    }
+  };
+
+  const OPTIONAL_KEYS = ['straw_cup', 'stroll', 'music_play', 'finger_food', 'peekaboo', 'lunch_solid'];
+
+  const DEFAULT_ROUTINES_BY_STAGE = {
+    m7: {
+      am: [
+        { id: 'first_milk', min: 30 },
+        { id: 'tummy_play', min: 45 },
+        { id: 'nap1',       min: 60 },
+        { id: 'solid1',     min: 30 },
+        { id: 'sense_book', min: 30 }
+      ],
+      pm: [
+        { id: 'nap2',       min: 90 },
+        { id: 'mid_milk',   min: 30 },
+        { id: 'nap3',       min: 35 },
+        { id: 'solid2',     min: 30 },
+        { id: 'bath_skin',  min: 30 },
+        { id: 'last_milk',  min: 30 }
+      ]
+    },
+    m9: {
+      am: [
+        { id: 'first_milk', min: 25 },
+        { id: 'solid1',     min: 30 },
+        { id: 'tummy_play', min: 45 },
+        { id: 'nap1',       min: 60 },
+        { id: 'sense_book', min: 30 }
+      ],
+      pm: [
+        { id: 'lunch_solid',min: 30 },
+        { id: 'nap2',       min: 90 },
+        { id: 'finger_food',min: 20 },
+        { id: 'solid2',     min: 30 },
+        { id: 'bath_skin',  min: 30 },
+        { id: 'last_milk',  min: 30 }
+      ]
+    },
+    m11: {
+      am: [
+        { id: 'first_milk',   min: 20 },
+        { id: 'daycare_prep', min: 45 },
+        { id: 'sense_book',   min: 15 }
+      ],
+      pm: [
+        { id: 'mid_milk',   min: 20 },
+        { id: 'tummy_play', min: 35 },
+        { id: 'solid2',     min: 30 },
+        { id: 'bath_skin',  min: 30 },
+        { id: 'last_milk',  min: 30 }
+      ]
+    },
+    y1: {
+      am: [
+        { id: 'first_milk',   min: 15 },
+        { id: 'daycare_prep', min: 45 },
+        { id: 'sense_book',   min: 15 }
+      ],
+      pm: [
+        { id: 'mid_milk',   min: 20 },
+        { id: 'tummy_play', min: 40 },
+        { id: 'solid2',     min: 35 },
+        { id: 'bath_skin',  min: 30 },
+        { id: 'last_milk',  min: 30 }
+      ]
+    }
+  };
+
+  const SOLID_IDEAS = [
+    { name: '소고기 + 비타민 + 무 7~8배죽', sub: '직접 만든 채소 큐브 조합 · 오트밀 1~2티스푼으로 되직하게', tip: '10배죽 큐브가 남았다면 오트밀 가루나 감자 큐브를 섞어 바로 7~8배죽 농도로 맞출 수 있어요.' },
+    { name: '닭안심 + 아욱 + 감자 7~8배죽', sub: '부드러운 닭안심과 포만감 좋은 감자 조합', tip: '식사 직전 턱에 바세린을 살짝 발라두면 이유식 국물로 인한 침독 악화를 막아줘요.' },
+    { name: '소고기 + 애호박 + 단호박 7~8배죽', sub: '달콤한 단호박으로 단독 이유식 거부감 줄이기', tip: '100~130g을 다 먹은 뒤엔 빨대컵 물로 식사 마침표를 찍어주세요.' },
+    { name: '닭안심 + 브로콜리 + 오트밀 죽', sub: '철분·단백질 든든한 중기 중반 한 끼', tip: '입자감을 조금씩 늘려 1~2mm 다짐으로 씹는 연습을 시작해 보세요.' }
+  ];
+
+  const WEATHER_PLAY = {
+    sunny: {
+      label: '☀️ 맑음',
+      m7: [
+        { t: '유모차 동네 공원 산책 (20분)', d: '오전 낮잠 1 이후 햇살 받으며 나무·구름 구경! 밤잠 리듬에도 좋아요.' },
+        { t: '집 안 햇빛 그림자 놀이', d: '창가 매트에서 손 그림자를 움직여 보여주며 시선 추적을 유도해요.' }
+      ],
+      m9: [
+        { t: '공원 돗자리 자연 탐색', d: '유모차에서 잠시 내려 바람을 느끼고 나뭇잎을 눈으로 관찰해요.' },
+        { t: '동네 산책하며 탈것 구경', d: '버스, 택시, 강아지를 가리키며 이름을 들려줘요.' }
+      ],
+      m11: [
+        { t: '놀이터 그네·미끄럼틀 맛보기', d: '아기용 안전 그네를 살짝 밀어주며 균형 감각을 길러요.' },
+        { t: '공원 걸음마 연습', d: '평탄한 잔디나 우레탄 바닥에서 양손 잡고 아장아장 걸어봐요.' }
+      ],
+      y1: [
+        { t: '비눗방울 따라잡기', d: '날아가는 비눗방울을 쫓아다니며 대근육을 신나게 움직여요.' },
+        { t: '놀이터 모래놀이', d: '삽으로 모래를 퍼 담고 쏟으며 소근육과 감각을 길러요.' }
+      ]
+    },
+    cloudy: {
+      label: '⛅ 흐림',
+      m7: [
+        { t: '동네 베이비 카페·도서관 유아실', d: '햇볕이 세지 않은 날 가볍게 나가 새로운 공간과 장난감을 탐색해요.' },
+        { t: '거울 앞 표정 놀이', d: '전신 거울 앞에 함께 앉아 웃고 까꿍 하며 자아 인식을 키워요.' }
+      ],
+      m9: [
+        { t: '마트 장보기 색깔 구경', d: '과일·채소 코너를 돌며 "빨간 사과", "노란 바나나" 이름을 들려줘요.' },
+        { t: '어린이 도서관 그림책 나들이', d: '보드북 코너에서 촉감책을 함께 펼쳐봐요.' }
+      ],
+      m11: [
+        { t: '실내 식물원·아쿠아리움 나들이', d: '움직이는 물고기와 초록 식물을 보며 호기심을 채워요.' },
+        { t: '유모차 동네 한 바퀴', d: '익숙한 동네 길을 걸으며 아는 사물을 손가락으로 짚어봐요.' }
+      ],
+      y1: [
+        { t: '어린이 박물관·키즈존 체험', d: '오감 자극 체험 공간에서 또래 친구들과 어울려봐요.' },
+        { t: '도서관에서 책 2권 골라오기', d: '아이가 직접 손으로 집은 책을 함께 읽어줘요.' }
+      ]
+    },
+    rain: {
+      label: '🌧️ 비·눈',
+      m7: [
+        { t: '매트 위 쿠션 터널 & 배밀이 코스', d: '낮은 베개와 이불을 깔아 넘어가며 대근육을 안전하게 움직여요.' },
+        { t: '지퍼백 물감·물 촉감 놀이', d: '튼튼한 지퍼백에 물과 반짝이(또는 젤)를 담아 손으로 꾹꾹 눌러봐요.' }
+      ],
+      m9: [
+        { t: '빈 티슈각 손수건 뽑기', d: '여러 색 가제수건을 이어 넣어두고 쭉쭉 뽑으며 소근육을 길러요.' },
+        { t: '냄비·실리콘 국자 두드리기', d: '집 안 안전한 주방 도구로 소리 차이를 탐색해요.' }
+      ],
+      m11: [
+        { t: '종이컵 탑 쌓고 무너뜨리기', d: '엄마·아빠가 쌓은 종이컵을 손으로 와르르 밀며 인과관계를 배워요.' },
+        { t: '욕실 따뜻한 물놀이', d: '비 오는 날 오후 목욕 시간을 10분 늘려 물컵 따르기 놀이를 해요.' }
+      ],
+      y1: [
+        { t: '풍선 튕기기 & 실내 볼링', d: '천천히 떨어지는 풍선을 손으로 치며 눈-손 협응력을 길러요.' },
+        { t: '이불 텐트 그림책 아지트', d: '식탁 아래 담요를 덮어 비밀 공간에서 책을 읽어요.' }
+      ]
+    },
+    dust: {
+      label: '😷 미세먼지',
+      m7: [
+        { t: '실내 까꿍 & 오볼 굴리기', d: '외출 대신 집 안에서 공을 굴려주고 손수건 까꿍 놀이를 반복해요.' },
+        { t: '동요 손유희 (곤지곤지·짝짜꿍)', d: '눈 맞추고 노래하며 모방 능력과 애착을 키워요.' }
+      ],
+      m9: [
+        { t: '스카프 날리기 & 잡기', d: '가벼운 천을 위로 던져 천천히 내려오는 것을 잡으며 웃어요.' },
+        { t: '블록 통에 넣었다 쏟기', d: '큰 통에 블록을 쏙 넣고 엎으며 성취감을 느껴요.' }
+      ],
+      m11: [
+        { t: '스티커 떼어 붙이기', d: '큼직한 유아용 스티커를 도화지에 붙이며 손끝 힘을 길러요.' },
+        { t: '실내 보행·쿠션 장애물 코스', d: '안전한 매트 위에서 에너지를 발산해요.' }
+      ],
+      y1: [
+        { t: '점토·클레이 촉감 놀이', d: '말랑한 점토를 조물조물 누르고 떼며 소근육을 발달시켜요.' },
+        { t: '그림자 인형극', d: '방 불을 끄고 손전등으로 벽에 동물 그림자를 만들어 놀아요.' }
+      ]
+    }
+  };
+
+  const FEED_PRESETS = {
+    mid_sep: {
+      label: '중기 2끼 · 분유 3회',
+      milkGoal: 600, solidGoal: 220,
+      hint: '식후 보충 분유 대신 빨대컵 물로 마무리해요',
+      slots: [
+        { id: 'm1', type: 'milk',  label: '첫수',     def: 220 },
+        { id: 'm2', type: 'milk',  label: '낮 분유',  def: 200 },
+        { id: 'm3', type: 'milk',  label: '막수',     def: 240 },
+        { id: 's1', type: 'solid', label: '1차 이유식', def: 120 },
+        { id: 's2', type: 'solid', label: '2차 이유식', def: 120 }
+      ]
+    },
+    mid_sup: {
+      label: '보충수유 포함',
+      milkGoal: 650, solidGoal: 200,
+      hint: '이유식 직후 보충 수유를 조금씩 줄여가는 전환기예요',
+      slots: [
+        { id: 'm1', type: 'milk',  label: '첫수',     def: 220 },
+        { id: 'm_sup1', type: 'milk', label: '1차 보충', def: 60 },
+        { id: 'm2', type: 'milk',  label: '낮 분유',  def: 180 },
+        { id: 'm_sup2', type: 'milk', label: '2차 보충', def: 50 },
+        { id: 'm3', type: 'milk',  label: '막수',     def: 220 },
+        { id: 's1', type: 'solid', label: '1차 이유식', def: 100 },
+        { id: 's2', type: 'solid', label: '2차 이유식', def: 100 }
+      ]
+    },
+    late_3: {
+      label: '후기 3끼 · 분유 2회',
+      milkGoal: 450, solidGoal: 360,
+      hint: '하루 3끼 이유식 정착! 낮 분유는 간식·물로 넘어가요',
+      slots: [
+        { id: 'm1', type: 'milk',  label: '첫수',     def: 220 },
+        { id: 'm3', type: 'milk',  label: '막수',     def: 240 },
+        { id: 's1', type: 'solid', label: '아침 이유식', def: 120 },
+        { id: 's2', type: 'solid', label: '점심 이유식', def: 120 },
+        { id: 's3', type: 'solid', label: '저녁 이유식', def: 120 }
+      ]
+    },
+    toddler: {
+      label: '완료기 · 유아식 3끼',
+      milkGoal: 350, solidGoal: 450,
+      hint: '세 끼 유아식 + 생우유·간식 중심으로 기록해요',
+      slots: [
+        { id: 'm1', type: 'milk',  label: '오전 우유', def: 180 },
+        { id: 'm3', type: 'milk',  label: '오후 우유', def: 180 },
+        { id: 's1', type: 'solid', label: '아침 식사', def: 150 },
+        { id: 's2', type: 'solid', label: '점심 식사', def: 150 },
+        { id: 's3', type: 'solid', label: '저녁 식사', def: 150 }
+      ]
+    }
+  };
+
+  const CARE_ITEMS = [
+    { id: 'vaseline', label: '🧴 식전 턱 바세린 코팅' },
+    { id: 'straw',    label: '🥤 식후 빨대컵 물' },
+    { id: 'warmwash', label: '💧 미온수 세안·톡톡 건조' },
+    { id: 'sleepbalm',label: '🌙 잠든 후 장벽 보습' }
+  ];
+
+  const DEFAULT_MILESTONES = [
+    { id: 'ms_checkup', date: '2027-01-10', title: '3차 영유아 건강검진 (생후 9~12개월)', note: '어린이집 입소용 결과통보서 확보 · 후기 이유식 3끼 전환' },
+    { id: 'ms_daycare', date: '2027-03-02', title: '어린이집 입소 및 적응기', note: '보육료 사전신청(2월) 및 국민행복카드 결제 확인' },
+    { id: 'ms_bday',    date: '2027-04-06', title: '첫 번째 생일 · 돌 예방접종', note: 'MMR 1차, 수두, Hib 4차, PCV 4차 순차 접종' }
+  ];
+
+  const QUICK_BOOKS = [
+    '달님 안녕', '사과가 쿵!', '까꿍 놀자', '배고픈 애벌레',
+    '부릉부릉 자동차', '동물 친구들 촉감책', '곰 사냥을 떠나자', '잘 자요 달님'
+  ];
+
+  /* ===== 날짜 유틸 ===== */
+  function fmtKey(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function parseKey(k) {
+    const [y, m, d] = k.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function addDays(k, delta) {
+    const d = parseKey(k);
+    d.setDate(d.getDate() + delta);
+    return fmtKey(d);
+  }
+  function todayKey() { return fmtKey(new Date()); }
+  function timeToMin(hhmm) {
+    const [h, m] = (hhmm || '06:00').split(':').map(Number);
+    return (h || 0) * 60 + (m || 0);
+  }
+  function minToTime(total) {
+    const m = ((total % 1440) + 1440) % 1440;
+    return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  }
+  function calcAgeInfo(birthStr, refKey) {
+    const b = parseKey(birthStr || '2026-04-06');
+    const r = parseKey(refKey || todayKey());
+    const diffDays = Math.max(0, Math.floor((r - b) / 86400000));
+    let months = (r.getFullYear() - b.getFullYear()) * 12 + (r.getMonth() - b.getMonth());
+    let remDays = r.getDate() - b.getDate();
+    if (remDays < 0) {
+      months--;
+      const prevMonthDays = new Date(r.getFullYear(), r.getMonth(), 0).getDate();
+      remDays += prevMonthDays;
+    }
+    return { months: Math.max(0, months), remDays: Math.max(0, remDays), diffDays };
+  }
+
+  /* ===== 상태 관리 ===== */
+  function defaultState() {
+    return {
+      name: '우리 아기',
+      birth: '2026-04-01',
+      stage: 'm7',
+      timesByStage: {
+        m7:  { am: '05:45', pm: '12:00' },
+        m9:  { am: '06:00', pm: '12:30' },
+        m11: { am: '06:30', pm: '15:30' },
+        y1:  { am: '07:00', pm: '16:00' }
+      },
+      theme: 'auto',
+      sound: true,
+      routinesByStage: JSON.parse(JSON.stringify(DEFAULT_ROUTINES_BY_STAGE)),
+      customLib: {},
+      feedConfig: {
+        preset: 'mid_sep',
+        milkGoal: 600,
+        solidGoal: 220,
+        hint: FEED_PRESETS.mid_sep.hint,
+        slots: JSON.parse(JSON.stringify(FEED_PRESETS.mid_sep.slots))
+      },
+      stamps: {},      // { 'YYYY-MM-DD': { am: { id: true }, pm: { id: true } } }
+      feeds: {},       // { 'YYYY-MM-DD': { vals: {}, times: {}, extra: [], care: {} } }
+      books: {},       // { 'YYYY-MM-DD': [ { id, title, memo } ] }
+      milestones: {},  // { ms_id: true }
+      milestoneItems: JSON.parse(JSON.stringify(DEFAULT_MILESTONES))
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      const base = defaultState();
+      return Object.assign(base, parsed, {
+        timesByStage: Object.assign(base.timesByStage, parsed.timesByStage || {}),
+        routinesByStage: Object.assign(base.routinesByStage, parsed.routinesByStage || {}),
+        feedConfig: Object.assign(base.feedConfig, parsed.feedConfig || {})
+      });
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  /* ===== Supabase 부부 실시간 동기화 & 로그인 ===== */
+  // GitHub Pages 배포 시 아래 두 값을 본인 Supabase 프로젝트 값으로 채우거나, 앱 내 '☁️ 로컬 모드'에서 입력할 수 있어요.
+  const DEFAULT_SB_URL = 'https://wzrigvepegsfnajnqave.supabase.co';
+  const DEFAULT_SB_ANON_KEY = 'sb_publishable_b0ijY6xfykU0mhJ7ahQcyQ_zbrWl4S2';
+  const SB_CFG_KEY = 'kid_routine_sb_cfg_v1';
+  let sbClient = null;
+  let sbUser = null;
+  let activeFamilyId = null;
+  let activeInviteCode = '';
+  let authMode = 'login';
+  let sbChannel = null;
+  let pushTimer = null;
+  let suppressPush = false;
+  let lastLocalUpdate = 0;
+
+  function loadSbCfg() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || '{}');
+      return {
+        url: (saved.url || DEFAULT_SB_URL || '').trim(),
+        key: (saved.key || DEFAULT_SB_ANON_KEY || '').trim()
+      };
+    } catch (e) {
+      return { url: DEFAULT_SB_URL, key: DEFAULT_SB_ANON_KEY };
+    }
+  }
+
+  function updateSyncPill(text, active) {
+    const btn = document.getElementById('syncBtn');
+    if (!btn) return;
+    btn.textContent = text;
+    btn.className = active ? 'syncpill on' : 'syncpill';
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    if (!suppressPush && sbClient && sbUser) {
+      lastLocalUpdate = Date.now();
+      clearTimeout(pushTimer);
+      updateSyncPill('🔄 동기화 중…', true);
+      pushTimer = setTimeout(pushToCloud, 350);
+    }
+  }
+
+  async function ensureFamilyRoom() {
+    if (!sbClient || !sbUser) return false;
+    const { data: rows, error } = await sbClient
+      .from('family_members')
+      .select('family_id, families(id, invite_code)')
+      .eq('user_id', sbUser.id)
+      .limit(1);
+    if (error) throw error;
+    if (rows && rows.length && rows[0].families) {
+      activeFamilyId = rows[0].family_id;
+      activeInviteCode = rows[0].families.invite_code || '';
+      return true;
+    }
+    const { data: created, error: cErr } = await sbClient.rpc('create_my_family');
+    if (cErr) throw cErr;
+    if (created && created.length) {
+      activeFamilyId = created[0].family_id;
+      activeInviteCode = created[0].invite_code || '';
+      return true;
+    }
+    return false;
+  }
+
+  async function refreshMembersText() {
+    if (!sbClient || !activeFamilyId) return;
+    try {
+      const { data } = await sbClient
+        .from('family_members')
+        .select('email, role')
+        .eq('family_id', activeFamilyId);
+      const el = document.getElementById('memberListText');
+      if (el && data) {
+        const names = data.map(m => m.email || '가족').join(', ');
+        el.textContent = `공유 중인 가족 (${data.length}명): ${names}`;
+      }
+    } catch (e) {}
+  }
+
+  async function pushToCloud() {
+    if (!sbClient || !sbUser || !activeFamilyId) return;
+    try {
+      const { error } = await sbClient
+        .from('family_routine_state')
+        .upsert({
+          family_id: activeFamilyId,
+          data: state,
+          updated_at: new Date().toISOString(),
+          updated_by: sbUser.email || sbUser.id
+        });
+      if (error) throw error;
+      updateSyncPill('🟢 가족 동기화', true);
+    } catch (e) {
+      updateSyncPill('⚠️ 동기화 실패', false);
+    }
+  }
+
+  async function pullFromCloud() {
+    if (!sbClient || !sbUser || !activeFamilyId) return;
+    try {
+      const { data, error } = await sbClient
+        .from('family_routine_state')
+        .select('data, updated_at')
+        .eq('family_id', activeFamilyId)
+        .maybeSingle();
+      if (error) throw error;
+      if (data && data.data && typeof data.data === 'object' && Object.keys(data.data).length) {
+        suppressPush = true;
+        const base = defaultState();
+        state = Object.assign(base, data.data, {
+          timesByStage: Object.assign(base.timesByStage, data.data.timesByStage || {}),
+          routinesByStage: Object.assign(base.routinesByStage, data.data.routinesByStage || {}),
+          feedConfig: Object.assign(base.feedConfig, data.data.feedConfig || {})
+        });
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        renderAll();
+        suppressPush = false;
+      } else {
+        await pushToCloud();
+      }
+      updateSyncPill('🟢 가족 동기화', true);
+    } catch (e) {
+      updateSyncPill('⚠️ 불러오기 오류', false);
+    }
+  }
+
+  function subscribeCloud() {
+    if (!sbClient || !sbUser || !activeFamilyId) return;
+    if (sbChannel) {
+      try { sbClient.removeChannel(sbChannel); } catch (e) {}
+    }
+    sbChannel = sbClient
+      .channel('family-sync-' + activeFamilyId)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'family_routine_state',
+        filter: `family_id=eq.${activeFamilyId}`
+      }, payload => {
+        if (Date.now() - lastLocalUpdate < 1200) return;
+        const nextData = payload.new && payload.new.data;
+        if (!nextData) return;
+        suppressPush = true;
+        const base = defaultState();
+        state = Object.assign(base, nextData, {
+          timesByStage: Object.assign(base.timesByStage, nextData.timesByStage || {}),
+          routinesByStage: Object.assign(base.routinesByStage, nextData.routinesByStage || {}),
+          feedConfig: Object.assign(base.feedConfig, nextData.feedConfig || {})
+        });
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        renderAll();
+        suppressPush = false;
+        showToast('가족 기기의 새 기록이 실시간 반영됐어요');
+      })
+      .subscribe();
+  }
+
+  async function enterFamilySession(user) {
+    sbUser = user;
+    document.getElementById('authGate').hidden = true;
+    await ensureFamilyRoom();
+    await pullFromCloud();
+    subscribeCloud();
+  }
+
+  async function initSupabase() {
+    const cfg = loadSbCfg();
+    if (!cfg.url || !cfg.key || !window.supabase) {
+      updateSyncPill('☁️ 로컬 모드', false);
+      return;
+    }
+    try {
+      sbClient = window.supabase.createClient(cfg.url, cfg.key);
+      const { data: { session } } = await sbClient.auth.getSession();
+      if (session && session.user) {
+        await enterFamilySession(session.user);
+      } else {
+        sbUser = null;
+        activeFamilyId = null;
+        document.getElementById('authGate').hidden = false;
+        updateSyncPill('🔒 로그인 필요', false);
+      }
+    } catch (e) {
+      updateSyncPill('☁️ 연결 확인 필요', false);
+    }
+  }
+
+  let state = loadState();
+  let viewDate = todayKey();
+  let activeSec = (new Date().getHours() >= 12) ? 'pm' : 'am';
+  let editMode = false;
+  let feedEditMode = false;
+  let openIds = new Set();
+  let solidIdx = new Date().getDate() % SOLID_IDEAS.length;
+  let weather = 'sunny';
+  let calYear = parseKey(viewDate).getFullYear();
+  let calMonth = parseKey(viewDate).getMonth();
+  let pickedCalDate = viewDate;
+  let selectedCustomDoms = new Set(['cog']);
+  let askCallback = null;
+  let toastTimer = null;
+
+  function stageObj() {
+    return STAGES.find(s => s.id === state.stage) || STAGES[0];
+  }
+  function currentRoutines() {
+    if (!state.routinesByStage[state.stage]) {
+      state.routinesByStage[state.stage] = JSON.parse(JSON.stringify(DEFAULT_ROUTINES_BY_STAGE[state.stage]));
+    }
+    return state.routinesByStage[state.stage];
+  }
+  function currentTimes() {
+    if (!state.timesByStage[state.stage]) {
+      const st = stageObj();
+      state.timesByStage[state.stage] = { am: st.defAm, pm: st.defPm };
+    }
+    return state.timesByStage[state.stage];
+  }
+  function getFeed(dateKey) {
+    if (!state.feeds[dateKey]) {
+      state.feeds[dateKey] = { vals: {}, times: {}, extra: [], care: {} };
+    }
+    const f = state.feeds[dateKey];
+    if (!f.vals) {
+      f.vals = {};
+      ['m1','m2','m3','s1','s2'].forEach(k => { if (typeof f[k] === 'number') f.vals[k] = f[k]; });
+    }
+    if (!f.times) f.times = {};
+    if (!f.extra) f.extra = [];
+    if (!f.care) f.care = {};
+    return f;
+  }
+  function getDaySlots(dateKey) {
+    const f = getFeed(dateKey);
+    return [...(state.feedConfig.slots || []), ...(f.extra || [])];
+  }
+  function sumDayFeed(dateKey) {
+    const f = state.feeds[dateKey];
+    if (!f) return { mTot: 0, sTot: 0 };
+    const vals = f.vals || f;
+    const allSlots = [...(state.feedConfig.slots || []), ...(f.extra || [])];
+    const seen = new Set();
+    let mTot = 0, sTot = 0;
+    allSlots.forEach(sl => {
+      if (seen.has(sl.id)) return;
+      seen.add(sl.id);
+      const v = Number(vals[sl.id] || 0);
+      if (sl.type === 'milk') mTot += v;
+      else sTot += v;
+    });
+    return { mTot, sTot };
+  }
+  function nowHHMM() {
+    const n = new Date();
+    return `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+  }
+  function getItemDef(id) {
+    return LIB[id] || state.customLib[id] || {
+      name: '활동', min: 20, dom: ['self'],
+      ideas: { m7: ['아이와 천천히 함께해 보세요.'], m9: ['아이와 천천히 함께해 보세요.'], m11: ['아이와 천천히 함께해 보세요.'], y1: ['아이와 천천히 함께해 보세요.'] },
+      tip: '아이의 리듬에 맞춰 칭찬해 주세요.'
+    };
+  }
+  function isStamped(dateKey, sec, id) {
+    return !!(state.stamps[dateKey] && state.stamps[dateKey][sec] && state.stamps[dateKey][sec][id]);
+  }
+  function toggleStamp(dateKey, sec, id) {
+    if (!state.stamps[dateKey]) state.stamps[dateKey] = { am: {}, pm: {} };
+    if (!state.stamps[dateKey][sec]) state.stamps[dateKey][sec] = {};
+    const next = !state.stamps[dateKey][sec][id];
+    if (next) {
+      state.stamps[dateKey][sec][id] = true;
+      playStampSound();
+    } else {
+      delete state.stamps[dateKey][sec][id];
+    }
+    saveState();
+    renderAll();
+  }
+
+  function playStampSound() {
+    if (!state.sound) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.09);
+      gain.gain.setValueAtTime(0.14, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.17);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+
+  function openAsk(title, msg, yesLabel, cb) {
+    document.getElementById('askTitle').textContent = title;
+    document.getElementById('askMsg').textContent = msg;
+    document.getElementById('askYes').textContent = yesLabel || '확인';
+    askCallback = cb;
+    document.getElementById('askModalBg').hidden = false;
+  }
+  function closeAsk() {
+    document.getElementById('askModalBg').hidden = true;
+    askCallback = null;
+  }
+
+  function applyTheme() {
+    const root = document.documentElement;
+    if (state.theme === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+      document.getElementById('themeBtn').textContent = '☀️';
+    } else if (state.theme === 'light') {
+      root.setAttribute('data-theme', 'light');
+      document.getElementById('themeBtn').textContent = '🌙';
+    } else {
+      root.removeAttribute('data-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.getElementById('themeBtn').textContent = prefersDark ? '☀️' : '🌙';
+    }
+    document.getElementById('soundBtn').textContent = state.sound ? '🔊' : '🔇';
+  }
+
+  /* ===== 렌더링 ===== */
+  function renderHeader() {
+    const d = parseKey(viewDate);
+    const dows = ['일', '월', '화', '수', '목', '금', '토'];
+    const tk = todayKey();
+    let rel = '';
+    if (viewDate === tk) rel = ' · 오늘';
+    else if (viewDate === addDays(tk, -1)) rel = ' · 어제';
+    else if (viewDate === addDays(tk, 1)) rel = ' · 내일';
+    document.getElementById('todayText').textContent =
+      `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${dows[d.getDay()]})${rel}`;
+    document.getElementById('dayToday').hidden = (viewDate === tk);
+
+    const nm = (state.name || '').trim() || '이한이';
+    document.getElementById('kidName').textContent = nm;
+
+    const age = calcAgeInfo(state.birth, viewDate);
+    document.getElementById('agePill').textContent =
+      `👶 생후 ${age.months}개월 ${age.remDays}일 (D+${age.diffDays})`;
+
+    document.getElementById('ages').innerHTML = STAGES.map(s => `
+      <button type="button" class="chip" data-stage="${s.id}" aria-pressed="${state.stage === s.id}">
+        <span>${s.n}</span><small>${s.s}</small>
+      </button>
+    `).join('');
+
+    const nameIn = document.getElementById('nameIn');
+    if (document.activeElement !== nameIn) nameIn.value = state.name || '';
+    document.getElementById('birthIn').value = state.birth || '2026-04-06';
+    const tm = currentTimes();
+    document.getElementById('amIn').value = tm.am;
+    document.getElementById('pmIn').value = tm.pm;
+    const st = stageObj();
+    document.getElementById('amLabel').firstChild.textContent = st.showFeed ? '기상 시각 (첫수) ' : '기상 시각 ';
+    document.getElementById('pmLabel').firstChild.textContent = st.showFeed ? '오후 시작 시각 ' : '하원 시각 ';
+  }
+
+  function renderFeedCard() {
+    const f = getFeed(viewDate);
+    const cfg = state.feedConfig;
+    const { mTot, sTot } = sumDayFeed(viewDate);
+    const mGoal = Math.max(0, Number(cfg.milkGoal) || 0);
+    const sGoal = Math.max(0, Number(cfg.solidGoal) || 0);
+
+    document.getElementById('milkGoalLbl').textContent = mGoal ? `목표 ${mGoal}ml+` : '자유 기록';
+    document.getElementById('solidGoalLbl').textContent = sGoal ? `목표 ${sGoal}g+` : '자유 기록';
+    document.getElementById('milkTotal').innerHTML = `${mTot}<small>ml</small>`;
+    document.getElementById('solidTotal').innerHTML = `${sTot}<small>g</small>`;
+    document.getElementById('milkBar').style.width = mGoal ? `${Math.min(100, Math.round((mTot / mGoal) * 100))}%` : (mTot ? '100%' : '0%');
+    document.getElementById('solidBar').style.width = sGoal ? `${Math.min(100, Math.round((sTot / sGoal) * 100))}%` : (sTot ? '100%' : '0%');
+
+    const badge = document.getElementById('milkBadge');
+    if (mGoal && mTot >= mGoal) {
+      badge.textContent = `수유 ${mTot}ml 달성 ✓`;
+      badge.className = 'goalbadge ok';
+    } else {
+      badge.textContent = mGoal ? `수유 ${mTot} / ${mGoal}ml` : `수유 ${mTot}ml`;
+      badge.className = 'goalbadge';
+    }
+
+    document.getElementById('feedHint').textContent = cfg.hint || '아이 컨디션에 맞춰 수유·이유식 방식을 자유롭게 바꿔보세요';
+
+    const edBtn = document.getElementById('editFeedBtn');
+    edBtn.textContent = feedEditMode ? '완료' : '방식 고치기';
+    edBtn.className = feedEditMode ? 'btn sm pri' : 'btn sm';
+    const edBox = document.getElementById('feedEditor');
+    edBox.hidden = !feedEditMode;
+    if (feedEditMode) renderFeedEditor();
+
+    const allSlots = getDaySlots(viewDate);
+    const extraIds = new Set((f.extra || []).map(x => x.id));
+    const renderSlot = (sl) => {
+      const unit = sl.type === 'milk' ? 'ml' : 'g';
+      const step = sl.type === 'milk' ? 20 : 10;
+      const val = Number(f.vals[sl.id] || 0);
+      const tStr = f.times[sl.id] || '';
+      const isExtra = extraIds.has(sl.id);
+      return `
+        <div class="fslot">
+          <div class="fmeta">
+            <span>${esc(sl.label)}</span>
+            ${tStr ? `<span class="ftime">${tStr}</span>` : ''}
+          </div>
+          <span class="fstep">
+            <button type="button" data-fadj="${sl.id}|-${step}" aria-label="${esc(sl.label)} 줄이기">−</button>
+            <span style="min-width:38px;text-align:center">${val}${unit}</span>
+            <button type="button" data-fadj="${sl.id}|${step}" aria-label="${esc(sl.label)} 늘리기">＋</button>
+            <button type="button" data-fset="${sl.id}|${sl.def}" title="${sl.def}${unit} 바로 채우기" style="width:auto;padding:0 5px;font-size:10.5px">${sl.def}</button>
+            ${isExtra ? `<button type="button" data-delextra="${sl.id}" title="오늘 임시 항목 삭제" style="color:var(--stamp)">✕</button>` : ''}
+          </span>
+        </div>
+      `;
+    };
+
+    const milkList = allSlots.filter(s => s.type === 'milk');
+    const solidList = allSlots.filter(s => s.type === 'solid');
+    document.getElementById('milkSlots').innerHTML = milkList.length
+      ? milkList.map(renderSlot).join('')
+      : `<div class="fslot" style="justify-content:center;color:var(--muted)">항목 없음</div>`;
+    document.getElementById('solidSlots').innerHTML = solidList.length
+      ? solidList.map(renderSlot).join('')
+      : `<div class="fslot" style="justify-content:center;color:var(--muted)">항목 없음</div>`;
+
+    document.getElementById('careStrip').innerHTML = CARE_ITEMS.map(ci => {
+      const on = !!f.care[ci.id];
+      return `<button type="button" class="carechip" data-care="${ci.id}" aria-pressed="${on}">${on ? '✓ ' : ''}${ci.label}</button>`;
+    }).join('');
+  }
+
+  function renderFeedEditor() {
+    const cfg = state.feedConfig;
+    document.getElementById('feedPresets').innerHTML = Object.entries(FEED_PRESETS).map(([k, p]) => `
+      <button type="button" class="presetbtn" data-fpreset="${k}" aria-pressed="${cfg.preset === k}">${p.label}</button>
+    `).join('');
+    document.getElementById('milkGoalIn').value = cfg.milkGoal;
+    document.getElementById('solidGoalIn').value = cfg.solidGoal;
+
+    document.getElementById('feedEditRows').innerHTML = (cfg.slots || []).map((sl, idx) => `
+      <div class="fedrow">
+        <span class="ftype ${sl.type}">${sl.type === 'milk' ? '수유 ml' : '이유식 g'}</span>
+        <input class="field" type="text" maxlength="14" value="${esc(sl.label)}" data-fedlabel="${idx}" aria-label="항목 이름">
+        <input class="field" type="number" min="10" max="400" step="10" value="${sl.def}" data-feddef="${idx}" aria-label="기본 양">
+        <button type="button" class="feddel" data-feddel="${idx}" aria-label="항목 삭제">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function renderReading() {
+    const todayBooks = state.books[viewDate] || [];
+    let total = 0;
+    Object.values(state.books).forEach(arr => { total += (arr ? arr.length : 0); });
+    document.getElementById('readCnt').textContent = `이날 ${todayBooks.length}권 · 누적 ${total}권`;
+
+    const listEl = document.getElementById('readList');
+    if (!todayBooks.length) {
+      listEl.innerHTML = `<li class="ritem" style="justify-content:center;color:var(--muted)">아직 기록된 책이 없어요. "+ 책 기록"을 눌러 남겨보세요!</li>`;
+    } else {
+      listEl.innerHTML = todayBooks.map(b => `
+        <li class="ritem">
+          <div><b>${esc(b.title)}</b>${b.memo ? `<small>${esc(b.memo)}</small>` : ''}</div>
+          <button type="button" class="rdel" data-delbook="${b.id}" aria-label="삭제">✕</button>
+        </li>
+      `).join('');
+    }
+  }
+
+  function renderWeekend() {
+    const d = parseKey(viewDate);
+    const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+    const sec = document.getElementById('restDay');
+    sec.hidden = !isWeekend;
+    if (!isWeekend) return;
+
+    document.getElementById('restStageLabel').textContent = stageObj().n;
+    document.getElementById('weatherChips').innerHTML = Object.entries(WEATHER_PLAY).map(([k, v]) => `
+      <button type="button" class="wchip" data-weather="${k}" aria-pressed="${weather === k}">${v.label}</button>
+    `).join('');
+
+    const recs = WEATHER_PLAY[weather][state.stage] || WEATHER_PLAY[weather].m7;
+    document.getElementById('restCards').innerHTML = recs.map(r => `
+      <div class="restcard"><b>${esc(r.t)}</b><p>${esc(r.d)}</p></div>
+    `).join('');
+  }
+
+  function calcSchedule(sec) {
+    const tm = currentTimes();
+    const startMin = timeToMin(sec === 'am' ? tm.am : tm.pm);
+    let cur = startMin;
+    const rows = (currentRoutines()[sec] || []).map(entry => {
+      const s = cur;
+      cur += entry.min;
+      return { id: entry.id, min: entry.min, start: s, end: cur };
+    });
+    return { rows, start: startMin, end: cur };
+  }
+
+  function renderTabsAndTimeline() {
+    const appEl = document.getElementById('app');
+    appEl.setAttribute('data-sec', activeSec);
+
+    const st = stageObj();
+    document.getElementById('tabAmTitle').textContent = st.amTab;
+    document.getElementById('tabPmTitle').textContent = st.pmTab;
+
+    const amSched = calcSchedule('am');
+    const pmSched = calcSchedule('pm');
+    document.getElementById('rng-am').textContent = `${minToTime(amSched.start)} ~ ${minToTime(amSched.end)}`;
+    document.getElementById('rng-pm').textContent = `${minToTime(pmSched.start)} ~ ${minToTime(pmSched.end)}`;
+    document.getElementById('tab-am').setAttribute('aria-selected', String(activeSec === 'am'));
+    document.getElementById('tab-pm').setAttribute('aria-selected', String(activeSec === 'pm'));
+
+    const sched = activeSec === 'am' ? amSched : pmSched;
+    const rows = sched.rows;
+    const doneCount = rows.filter(r => isStamped(viewDate, activeSec, r.id)).length;
+    document.getElementById('cnt').textContent = `${doneCount} / ${rows.length}`;
+    document.getElementById('dots').innerHTML = rows.map(r =>
+      `<i class="${isStamped(viewDate, activeSec, r.id) ? 'on' : ''}"></i>`
+    ).join('');
+    document.getElementById('allDone').hidden = !(rows.length > 0 && doneCount === rows.length);
+
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const isToday = viewDate === todayKey();
+
+    const listEl = document.getElementById('list');
+    if (!rows.length) {
+      listEl.innerHTML = `<li style="padding:26px 16px;text-align:center;color:var(--muted);font-size:14px">등록된 활동이 없어요. 아래 "루틴 고치기"에서 추가해 보세요.</li>`;
+    } else {
+      listEl.innerHTML = rows.map((r, idx) => {
+        const def = getItemDef(r.id);
+        const done = isStamped(viewDate, activeSec, r.id);
+        const isNow = isToday && nowMin >= r.start && nowMin < r.end;
+        const expanded = openIds.has(r.id) && !editMode;
+        const ideas = (def.ideas && def.ideas[state.stage]) || (def.ideas && def.ideas.m7) || [];
+
+        let specialHtml = '';
+        if (expanded && def.special === 'solid') {
+          const meal = SOLID_IDEAS[solidIdx % SOLID_IDEAS.length];
+          specialHtml = `
+            <div class="specbox">
+              <div class="shead">
+                <b>🥣 오늘의 이유식 큐브 조합</b>
+                <button type="button" class="btn sm" data-nextsolid>다른 조합</button>
+              </div>
+              <p><b>${esc(meal.name)}</b><br>${esc(meal.sub)}</p>
+              <p style="font-size:12px;color:var(--muted)">💡 ${esc(meal.tip)}</p>
+            </div>
+          `;
+        } else if (expanded && def.special === 'read') {
+          specialHtml = `
+            <div class="specbox">
+              <div class="shead">
+                <b>📚 오늘 읽은 보드북 바로 남기기</b>
+                <button type="button" class="btn sm pri" data-quickread>+ 책 기록</button>
+              </div>
+              <p>아이가 좋아한 책 제목과 반응을 짧게 남겨보세요.</p>
+            </div>
+          `;
+        }
+
+        const editCtrlHtml = editMode ? `
+          <div class="ectrl">
+            <button type="button" data-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}>▲ 위로</button>
+            <button type="button" data-move="${idx}" data-dir="1" ${idx === rows.length - 1 ? 'disabled' : ''}>▼ 아래로</button>
+            <button type="button" data-dur="${idx}" data-delta="-5">-5분</button>
+            <button type="button" data-dur="${idx}" data-delta="5">+5분</button>
+            <button type="button" class="del" data-delitem="${idx}">삭제</button>
+          </div>
+        ` : '';
+
+        return `
+          <li class="item ${done ? 'done' : ''} ${isNow ? 'now' : ''}">
+            <div class="time">
+              ${minToTime(r.start)}
+              <span>${r.min}분</span>
+              ${isNow ? '<em class="nowtag" style="font-style:normal">지금</em>' : ''}
+            </div>
+            <div class="body">
+              <button type="button" class="head" data-toggle="${r.id}" aria-expanded="${expanded}">
+                <span class="nm">${esc(def.name)}</span>
+                ${!editMode ? '<span class="chev" aria-hidden="true">▾</span>' : ''}
+              </button>
+              <div class="meta">
+                ${def.badge ? `<span class="amtchip">${esc(def.badge)}</span>` : ''}
+                ${(def.dom || []).map(dk => {
+                  const dObj = DOM[dk];
+                  return dObj ? `<span class="tag" style="--c:${dObj.c}">${dObj.n}</span>` : '';
+                }).join('')}
+              </div>
+              ${editCtrlHtml}
+              ${expanded ? `
+                <div class="more">
+                  ${specialHtml}
+                  <h3>${st.n} 맞춤 실천 팁</h3>
+                  <ul>${ideas.map(tx => `<li>${esc(tx)}</li>`).join('')}</ul>
+                  ${def.tip ? `<p class="tip">🌿 ${esc(def.tip)}</p>` : ''}
+                </div>
+              ` : ''}
+            </div>
+            <div class="stampcol">
+              <button type="button" class="stampbtn" data-stamp="${r.id}" aria-pressed="${done}" aria-label="${esc(def.name)} 칭찬 도장 ${done ? '취소' : '찍기'}">
+                ${done ? `
+                  <svg viewBox="0 0 44 44" aria-hidden="true">
+                    <circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" stroke-width="2.4"/>
+                    <path d="M22 8.5l2.8 5.7 6.3.9-4.5 4.4 1.1 6.2L22 22.8l-5.7 2.9 1.1-6.2-4.5-4.4 6.3-.9z" fill="currentColor"/>
+                    <text x="22" y="35.5" text-anchor="middle" font-size="7.2" font-weight="800" fill="currentColor">잘했어요</text>
+                  </svg>
+                ` : `
+                  <svg viewBox="0 0 44 44" aria-hidden="true">
+                    <path d="M22 12l2.4 4.9 5.4.8-3.9 3.8.9 5.4L22 24.3l-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                  </svg>
+                `}
+              </button>
+            </div>
+          </li>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('editBtn').textContent = editMode ? '편집 끝내기' : '루틴 고치기';
+    document.getElementById('editBtn').className = editMode ? 'btn sm pri' : 'btn sm';
+    document.getElementById('editHint').textContent = editMode
+      ? '순서·시간을 바꾸거나 아래에서 활동을 추가해 보세요'
+      : '활동 이름을 누르면 월령 맞춤 팁이 열려요';
+    document.getElementById('addPanel').hidden = !editMode;
+    if (editMode) renderAddPanel();
+  }
+
+  function renderAddPanel() {
+    const st = stageObj();
+    document.getElementById('addSecName').textContent = activeSec === 'am' ? st.amTab : st.pmTab;
+    const existing = new Set((currentRoutines()[activeSec] || []).map(r => r.id));
+    document.getElementById('optGrid').innerHTML = OPTIONAL_KEYS.map(k => {
+      const def = LIB[k];
+      const added = existing.has(k);
+      return `<button type="button" class="optbtn" data-addopt="${k}" ${added ? 'disabled' : ''}>${added ? '✓ ' : '+ '}${esc(def.name)} <small style="color:var(--muted)">${def.min}분</small></button>`;
+    }).join('');
+
+    document.getElementById('customDoms').innerHTML = Object.entries(DOM).map(([k, v]) => `
+      <button type="button" class="domchip" data-cdom="${k}" aria-pressed="${selectedCustomDoms.has(k)}">${v.n}</button>
+    `).join('');
+  }
+
+  function renderMilestones() {
+    const baseD = parseKey(viewDate);
+    const items = (state.milestoneItems && state.milestoneItems.length) ? state.milestoneItems : DEFAULT_MILESTONES;
+    const sorted = [...items].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    document.getElementById('milestoneList').innerHTML = sorted.map(m => {
+      const target = parseKey(m.date);
+      const diff = Math.round((target - baseD) / 86400000);
+      const dLabel = diff > 0 ? `D-${diff}` : (diff === 0 ? 'D-Day' : `D+${Math.abs(diff)}`);
+      const done = !!state.milestones[m.id];
+      return `
+        <li class="mitem ${done ? 'done' : ''}">
+          <input type="checkbox" data-ms="${m.id}" ${done ? 'checked' : ''} aria-label="${esc(m.title)} 완료 체크">
+          <div class="mbody">
+            <div class="mtop">
+              <b>${esc(m.title)}</b>
+              <span style="display:inline-flex;align-items:center;gap:4px">
+                <span class="dday">${m.date.slice(2).replace(/-/g, '.')} · ${dLabel}</span>
+                <button type="button" class="rdel" data-delms="${m.id}" aria-label="일정 삭제">✕</button>
+              </span>
+            </div>
+            ${m.note ? `<small>${esc(m.note)}</small>` : ''}
+          </div>
+        </li>
+      `;
+    }).join('');
+  }
+
+  function countDayStamps(dateKey) {
+    const rec = state.stamps[dateKey];
+    if (!rec) return 0;
+    let c = 0;
+    ['am', 'pm'].forEach(s => { if (rec[s]) c += Object.keys(rec[s]).length; });
+    return c;
+  }
+
+  function renderWeekly() {
+    const tk = todayKey();
+    const dows = ['일', '월', '화', '수', '목', '금', '토'];
+    const last7 = [];
+    for (let i = 6; i >= 0; i--) last7.push(addDays(tk, -i));
+
+    document.getElementById('days').innerHTML = last7.map(k => {
+      const d = parseKey(k);
+      const cnt = countDayStamps(k);
+      return `
+        <button type="button" class="daypill ${k === viewDate ? 'sel' : ''}" data-jumpday="${k}">
+          <span>${dows[d.getDay()]}</span>
+          <b>${d.getDate()}</b>
+          <span class="dcnt ${cnt === 0 ? 'z' : ''}">${cnt}</span>
+        </button>
+      `;
+    }).join('');
+
+    const domCounts = { gross: 0, fine: 0, cog: 0, lang: 0, emo: 0, self: 0 };
+    last7.forEach(k => {
+      const rec = state.stamps[k];
+      if (!rec) return;
+      ['am', 'pm'].forEach(s => {
+        if (!rec[s]) return;
+        Object.keys(rec[s]).forEach(id => {
+          const def = getItemDef(id);
+          (def.dom || []).forEach(dk => { if (domCounts[dk] !== undefined) domCounts[dk]++; });
+        });
+      });
+    });
+
+    const maxVal = Math.max(1, ...Object.values(domCounts));
+    const totalDom = Object.values(domCounts).reduce((a, b) => a + b, 0);
+
+    document.getElementById('bars').innerHTML = Object.entries(DOM).map(([k, v]) => {
+      const val = domCounts[k];
+      const pct = totalDom === 0 ? 0 : Math.round((val / maxVal) * 100);
+      return `
+        <div class="brow">
+          <span style="color:${v.c}">${v.n}</span>
+          <div class="barbg"><div class="barfill" style="width:${pct}%;background:${v.c}"></div></div>
+          <span class="bcnt">${val}회</span>
+        </div>
+      `;
+    }).join('');
+
+    const hintEl = document.getElementById('hint');
+    if (totalDom === 0) {
+      hintEl.textContent = '오늘 아기 루틴에 첫 도장을 찍으면 이번 주 6개 발달 영역 균형이 자동으로 채워져요!';
+    } else {
+      const sorted = Object.entries(domCounts).sort((a, b) => b[1] - a[1]);
+      const top = DOM[sorted[0][0]].n;
+      const low = DOM[sorted[sorted.length - 1][0]].n;
+      hintEl.textContent = `이번 주는 '${top}' 영역을 가장 자주 챙겼어요! 여유가 날 때 '${low}' 놀이를 하나 더해 보면 균형이 더 좋아요.`;
+    }
+  }
+
+  function renderCalendar() {
+    document.getElementById('pastMon').textContent = `${calYear}년 ${calMonth + 1}월`;
+    const dows = ['일', '월', '화', '수', '목', '금', '토'];
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+    const tk = todayKey();
+
+    let html = dows.map(d => `<div class="caldow">${d}</div>`).join('');
+    for (let i = 0; i < firstDay; i++) html += `<div class="calcell empty"></div>`;
+
+    let monthDaysWithStamps = 0;
+    let monthTotalStamps = 0;
+
+    for (let day = 1; day <= lastDate; day++) {
+      const k = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const cnt = countDayStamps(k);
+      if (cnt > 0) { monthDaysWithStamps++; monthTotalStamps += cnt; }
+      const dots = Math.min(3, cnt > 0 ? Math.ceil(cnt / 3) : 0);
+      html += `
+        <button type="button" class="calcell ${k === tk ? 'today' : ''} ${k === pickedCalDate ? 'picked' : ''}" data-pickcal="${k}">
+          <span>${day}</span>
+          <span class="cdotrow">${'<i class="cdot"></i>'.repeat(dots)}</span>
+        </button>
+      `;
+    }
+
+    document.getElementById('cal').innerHTML = html;
+    document.getElementById('pastSum').textContent =
+      `${calMonth + 1}월에는 ${monthDaysWithStamps}일 동안 총 ${monthTotalStamps}개의 도장을 찍었어요.`;
+
+    const pd = parseKey(pickedCalDate);
+    const { mTot, sTot } = sumDayFeed(pickedCalDate);
+    const feedSummary = (mTot || sTot) ? `<p class="eyebrow">🍼 분유 ${mTot}ml · 🥣 이유식 ${sTot}g 기록됨</p>` : '';
+
+    const amList = currentRoutines().am || [];
+    const pmList = currentRoutines().pm || [];
+    const st = stageObj();
+    document.getElementById('dayDetail').innerHTML = `
+      <h3>${pd.getMonth() + 1}월 ${pd.getDate()}일 (${dows[pd.getDay()]}) 도장 기록</h3>
+      ${feedSummary}
+      <div class="ddgrid">
+        ${amList.map(r => {
+          const on = isStamped(pickedCalDate, 'am', r.id);
+          return `<button type="button" class="ddchip ${on ? 'on' : ''}" data-calstamp="${pickedCalDate}|am|${r.id}">${on ? '★' : '☆'} ${st.amTab} · ${esc(getItemDef(r.id).name)}</button>`;
+        }).join('')}
+        ${pmList.map(r => {
+          const on = isStamped(pickedCalDate, 'pm', r.id);
+          return `<button type="button" class="ddchip ${on ? 'on' : ''}" data-calstamp="${pickedCalDate}|pm|${r.id}">${on ? '★' : '☆'} ${st.pmTab} · ${esc(getItemDef(r.id).name)}</button>`;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderQuickBooks() {
+    document.getElementById('quickBooks').innerHTML = QUICK_BOOKS.map(t =>
+      `<button type="button" class="qbook" data-qbook="${esc(t)}">${esc(t)}</button>`
+    ).join('');
+  }
+
+  function esc(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  function renderAll() {
+    applyTheme();
+    renderHeader();
+    renderFeedCard();
+    renderReading();
+    renderWeekend();
+    renderTabsAndTimeline();
+    renderMilestones();
+    renderWeekly();
+    renderCalendar();
+  }
+
+  /* ===== 이벤트 바인딩 ===== */
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark' ||
+      (!document.documentElement.hasAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    state.theme = isDark ? 'light' : 'dark';
+    saveState();
+    applyTheme();
+  });
+
+  document.getElementById('soundBtn').addEventListener('click', () => {
+    state.sound = !state.sound;
+    saveState();
+    applyTheme();
+    showToast(state.sound ? '도장 소리를 켰어요' : '도장 소리를 껐어요');
+  });
+
+  document.getElementById('dayPrev').addEventListener('click', () => {
+    viewDate = addDays(viewDate, -1);
+    pickedCalDate = viewDate;
+    renderAll();
+  });
+  document.getElementById('dayNext').addEventListener('click', () => {
+    viewDate = addDays(viewDate, 1);
+    pickedCalDate = viewDate;
+    renderAll();
+  });
+  document.getElementById('dayToday').addEventListener('click', () => {
+    viewDate = todayKey();
+    pickedCalDate = viewDate;
+    renderAll();
+  });
+
+  document.getElementById('ages').addEventListener('click', e => {
+    const btn = e.target.closest('[data-stage]');
+    if (!btn) return;
+    state.stage = btn.getAttribute('data-stage');
+    editMode = false;
+    openIds.clear();
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById('nameIn').addEventListener('input', e => {
+    state.name = e.target.value;
+    saveState();
+    document.getElementById('kidName').textContent = state.name.trim() || '이한이';
+  });
+  document.getElementById('birthIn').addEventListener('change', e => {
+    if (e.target.value) {
+      state.birth = e.target.value;
+      saveState();
+      renderHeader();
+    }
+  });
+  document.getElementById('amIn').addEventListener('change', e => {
+    if (e.target.value) { currentTimes().am = e.target.value; saveState(); renderTabsAndTimeline(); }
+  });
+  document.getElementById('pmIn').addEventListener('change', e => {
+    if (e.target.value) { currentTimes().pm = e.target.value; saveState(); renderTabsAndTimeline(); }
+  });
+
+  // 수유·이유식·케어 유연 트래커 이벤트
+  document.getElementById('editFeedBtn').addEventListener('click', () => {
+    feedEditMode = !feedEditMode;
+    renderFeedCard();
+  });
+
+  document.getElementById('addTodayMilkBtn').addEventListener('click', () => {
+    const f = getFeed(viewDate);
+    const n = (f.extra || []).filter(x => x.type === 'milk').length + 1;
+    f.extra.push({ id: 'xm_' + Date.now(), type: 'milk', label: `추가 수유 ${n}`, def: 100 });
+    saveState();
+    renderFeedCard();
+    showToast('오늘만 적용되는 추가 수유 칸을 넣었어요');
+  });
+
+  document.getElementById('addTodaySolidBtn').addEventListener('click', () => {
+    const f = getFeed(viewDate);
+    const n = (f.extra || []).filter(x => x.type === 'solid').length + 1;
+    f.extra.push({ id: 'xs_' + Date.now(), type: 'solid', label: `추가 이유식·간식 ${n}`, def: 80 });
+    saveState();
+    renderFeedCard();
+    showToast('오늘만 적용되는 이유식·간식 칸을 넣었어요');
+  });
+
+  document.getElementById('milkGoalIn').addEventListener('change', e => {
+    state.feedConfig.milkGoal = Math.max(0, Number(e.target.value) || 0);
+    state.feedConfig.preset = 'custom';
+    saveState();
+    renderFeedCard();
+  });
+  document.getElementById('solidGoalIn').addEventListener('change', e => {
+    state.feedConfig.solidGoal = Math.max(0, Number(e.target.value) || 0);
+    state.feedConfig.preset = 'custom';
+    saveState();
+    renderFeedCard();
+  });
+
+  document.getElementById('feedEditRows').addEventListener('change', e => {
+    const lblIdx = e.target.getAttribute('data-fedlabel');
+    if (lblIdx !== null) {
+      const nm = e.target.value.trim();
+      if (nm) state.feedConfig.slots[Number(lblIdx)].label = nm;
+      state.feedConfig.preset = 'custom';
+      saveState();
+      renderFeedCard();
+      return;
+    }
+    const defIdx = e.target.getAttribute('data-feddef');
+    if (defIdx !== null) {
+      state.feedConfig.slots[Number(defIdx)].def = Math.max(10, Math.min(400, Number(e.target.value) || 100));
+      state.feedConfig.preset = 'custom';
+      saveState();
+      renderFeedCard();
+    }
+  });
+
+  document.getElementById('feedAddForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const type = document.getElementById('feedAddType').value;
+    const label = document.getElementById('feedAddName').value.trim();
+    const def = Math.max(10, Math.min(400, Number(document.getElementById('feedAddDef').value) || 100));
+    if (!label) return;
+    state.feedConfig.slots.push({ id: 'fs_' + Date.now(), type, label, def });
+    state.feedConfig.preset = 'custom';
+    document.getElementById('feedAddName').value = '';
+    saveState();
+    renderFeedCard();
+    showToast(`"${label}" 항목을 기본 방식에 추가했어요`);
+  });
+
+  document.getElementById('feedCard').addEventListener('click', e => {
+    const presetBtn = e.target.closest('[data-fpreset]');
+    if (presetBtn) {
+      const pk = presetBtn.getAttribute('data-fpreset');
+      const p = FEED_PRESETS[pk];
+      if (!p) return;
+      state.feedConfig = {
+        preset: pk,
+        milkGoal: p.milkGoal,
+        solidGoal: p.solidGoal,
+        hint: p.hint,
+        slots: JSON.parse(JSON.stringify(p.slots))
+      };
+      saveState();
+      renderFeedCard();
+      renderCalendar();
+      showToast(`"${p.label}" 방식으로 바꿨어요`);
+      return;
+    }
+    const delFed = e.target.closest('[data-feddel]');
+    if (delFed) {
+      const idx = Number(delFed.getAttribute('data-feddel'));
+      state.feedConfig.slots.splice(idx, 1);
+      state.feedConfig.preset = 'custom';
+      saveState();
+      renderFeedCard();
+      return;
+    }
+    const delEx = e.target.closest('[data-delextra]');
+    if (delEx) {
+      const xid = delEx.getAttribute('data-delextra');
+      const f = getFeed(viewDate);
+      f.extra = (f.extra || []).filter(x => x.id !== xid);
+      delete f.vals[xid];
+      delete f.times[xid];
+      saveState();
+      renderFeedCard();
+      renderCalendar();
+      return;
+    }
+    const adj = e.target.closest('[data-fadj]');
+    if (adj) {
+      const [k, delta] = adj.getAttribute('data-fadj').split('|');
+      const f = getFeed(viewDate);
+      const next = Math.max(0, Math.min(400, Number(f.vals[k] || 0) + Number(delta)));
+      f.vals[k] = next;
+      if (next > 0) f.times[k] = nowHHMM();
+      else delete f.times[k];
+      saveState();
+      renderFeedCard();
+      renderCalendar();
+      return;
+    }
+    const setBtn = e.target.closest('[data-fset]');
+    if (setBtn) {
+      const [k, val] = setBtn.getAttribute('data-fset').split('|');
+      const f = getFeed(viewDate);
+      f.vals[k] = Number(val);
+      f.times[k] = nowHHMM();
+      saveState();
+      renderFeedCard();
+      renderCalendar();
+      return;
+    }
+    const care = e.target.closest('[data-care]');
+    if (care) {
+      const cid = care.getAttribute('data-care');
+      const f = getFeed(viewDate);
+      f.care[cid] = !f.care[cid];
+      saveState();
+      renderFeedCard();
+    }
+  });
+
+  document.getElementById('toggleDelayBtn').addEventListener('click', () => {
+    const note = document.getElementById('delayNote');
+    note.hidden = !note.hidden;
+    document.getElementById('toggleDelayBtn').textContent = note.hidden ? '낮잠 밀렸을 때 대처법 ▾' : '대처법 접기 ▴';
+  });
+
+  // 독서기록
+  document.getElementById('readToggle').addEventListener('click', () => {
+    const fold = document.getElementById('readFold');
+    const next = fold.hidden;
+    fold.hidden = !next;
+    document.getElementById('readToggle').setAttribute('aria-expanded', String(next));
+  });
+  function openBookModal() {
+    document.getElementById('bookTitleIn').value = '';
+    document.getElementById('bookMemoIn').value = '';
+    renderQuickBooks();
+    document.getElementById('bookModalBg').hidden = false;
+    document.getElementById('bookTitleIn').focus();
+  }
+  function closeBookModal() { document.getElementById('bookModalBg').hidden = true; }
+  document.getElementById('openBookModal').addEventListener('click', openBookModal);
+  document.getElementById('closeBookModal').addEventListener('click', closeBookModal);
+  document.getElementById('cancelBookBtn').addEventListener('click', closeBookModal);
+  document.getElementById('bookModalBg').addEventListener('click', e => {
+    if (e.target.id === 'bookModalBg') closeBookModal();
+  });
+  document.getElementById('quickBooks').addEventListener('click', e => {
+    const btn = e.target.closest('[data-qbook]');
+    if (!btn) return;
+    document.getElementById('bookTitleIn').value = btn.getAttribute('data-qbook');
+  });
+  document.getElementById('bookForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const title = document.getElementById('bookTitleIn').value.trim();
+    const memo = document.getElementById('bookMemoIn').value.trim();
+    if (!title) return;
+    if (!state.books[viewDate]) state.books[viewDate] = [];
+    state.books[viewDate].push({ id: 'b_' + Date.now(), title, memo });
+    saveState();
+    closeBookModal();
+    document.getElementById('readFold').hidden = false;
+    document.getElementById('readToggle').setAttribute('aria-expanded', 'true');
+    renderReading();
+    showToast(`"${title}" 기록을 남겼어요`);
+  });
+  document.getElementById('readList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-delbook]');
+    if (!btn) return;
+    const bid = btn.getAttribute('data-delbook');
+    state.books[viewDate] = (state.books[viewDate] || []).filter(b => b.id !== bid);
+    saveState();
+    renderReading();
+  });
+
+  // 주말 날씨
+  document.getElementById('weatherChips').addEventListener('click', e => {
+    const btn = e.target.closest('[data-weather]');
+    if (!btn) return;
+    weather = btn.getAttribute('data-weather');
+    renderWeekend();
+  });
+
+  // 탭 전환
+  document.getElementById('tab-am').addEventListener('click', () => { activeSec = 'am'; renderTabsAndTimeline(); });
+  document.getElementById('tab-pm').addEventListener('click', () => { activeSec = 'pm'; renderTabsAndTimeline(); });
+
+  // 타임라인 위임
+  document.getElementById('list').addEventListener('click', e => {
+    const stampBtn = e.target.closest('[data-stamp]');
+    if (stampBtn) {
+      toggleStamp(viewDate, activeSec, stampBtn.getAttribute('data-stamp'));
+      return;
+    }
+    const togBtn = e.target.closest('[data-toggle]');
+    if (togBtn && !editMode) {
+      const id = togBtn.getAttribute('data-toggle');
+      if (openIds.has(id)) openIds.delete(id);
+      else openIds.add(id);
+      renderTabsAndTimeline();
+      return;
+    }
+    if (e.target.closest('[data-nextsolid]')) {
+      solidIdx = (solidIdx + 1) % SOLID_IDEAS.length;
+      renderTabsAndTimeline();
+      return;
+    }
+    if (e.target.closest('[data-quickread]')) {
+      openBookModal();
+      return;
+    }
+    const moveBtn = e.target.closest('[data-move]');
+    if (moveBtn) {
+      const idx = Number(moveBtn.getAttribute('data-move'));
+      const dir = Number(moveBtn.getAttribute('data-dir'));
+      const arr = currentRoutines()[activeSec];
+      const next = idx + dir;
+      if (next >= 0 && next < arr.length) {
+        [arr[idx], arr[next]] = [arr[next], arr[idx]];
+        saveState();
+        renderTabsAndTimeline();
+      }
+      return;
+    }
+    const durBtn = e.target.closest('[data-dur]');
+    if (durBtn) {
+      const idx = Number(durBtn.getAttribute('data-dur'));
+      const delta = Number(durBtn.getAttribute('data-delta'));
+      const arr = currentRoutines()[activeSec];
+      arr[idx].min = Math.max(5, Math.min(180, arr[idx].min + delta));
+      saveState();
+      renderTabsAndTimeline();
+      return;
+    }
+    const delBtn = e.target.closest('[data-delitem]');
+    if (delBtn) {
+      const idx = Number(delBtn.getAttribute('data-delitem'));
+      currentRoutines()[activeSec].splice(idx, 1);
+      saveState();
+      renderAll();
+    }
+  });
+
+  // 편집 모드
+  document.getElementById('editBtn').addEventListener('click', () => {
+    editMode = !editMode;
+    renderTabsAndTimeline();
+  });
+  document.getElementById('optGrid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-addopt]');
+    if (!btn || btn.disabled) return;
+    const k = btn.getAttribute('data-addopt');
+    currentRoutines()[activeSec].push({ id: k, min: LIB[k].min });
+    saveState();
+    renderAll();
+    showToast(`"${LIB[k].name}" 활동을 추가했어요`);
+  });
+  document.getElementById('customDoms').addEventListener('click', e => {
+    const btn = e.target.closest('[data-cdom]');
+    if (!btn) return;
+    const k = btn.getAttribute('data-cdom');
+    if (selectedCustomDoms.has(k) && selectedCustomDoms.size > 1) selectedCustomDoms.delete(k);
+    else selectedCustomDoms.add(k);
+    renderAddPanel();
+  });
+  document.getElementById('customForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const nm = document.getElementById('customName').value.trim();
+    const min = Math.max(5, Math.min(180, Number(document.getElementById('customMin').value) || 20));
+    if (!nm) return;
+    const id = 'c_' + Date.now();
+    state.customLib[id] = {
+      name: nm, min, dom: Array.from(selectedCustomDoms),
+      ideas: {
+        m7: ['아기 컨디션에 맞춰 즐겁게 함께해 보세요.'],
+        m9: ['아이가 스스로 탐색할 수 있게 지켜봐 주세요.'],
+        m11: ['짧은 칭찬과 스킨십으로 마무리해 주세요.'],
+        y1: ['아이가 주도할 수 있게 작은 선택권을 주세요.']
+      },
+      tip: '직접 추가한 우리 집만의 맞춤 루틴이에요.'
+    };
+    currentRoutines()[activeSec].push({ id, min });
+    document.getElementById('customName').value = '';
+    saveState();
+    renderAll();
+    showToast(`"${nm}" 활동을 추가했어요`);
+  });
+  document.getElementById('resetSecBtn').addEventListener('click', () => {
+    const st = stageObj();
+    const label = activeSec === 'am' ? st.amTab : st.pmTab;
+    openAsk('기본 루틴으로 되돌릴까요?', `${st.n} ${label} 구성을 기본값으로 되돌려요. 찍어둔 도장 기록은 유지돼요.`, '되돌리기', () => {
+      currentRoutines()[activeSec] = JSON.parse(JSON.stringify(DEFAULT_ROUTINES_BY_STAGE[state.stage][activeSec]));
+      saveState();
+      renderAll();
+      showToast(`${label} 루틴을 기본값으로 되돌렸어요`);
+    });
+  });
+
+  // 마일스톤 체크
+  document.getElementById('milestoneList').addEventListener('change', e => {
+    const cb = e.target.closest('[data-ms]');
+    if (!cb) return;
+    const id = cb.getAttribute('data-ms');
+    state.milestones[id] = cb.checked;
+    saveState();
+    renderMilestones();
+  });
+
+  // 주간 날짜 클릭
+  document.getElementById('days').addEventListener('click', e => {
+    const btn = e.target.closest('[data-jumpday]');
+    if (!btn) return;
+    viewDate = btn.getAttribute('data-jumpday');
+    pickedCalDate = viewDate;
+    renderAll();
+  });
+
+  // 달력
+  document.getElementById('pastPrev').addEventListener('click', () => {
+    calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
+    renderCalendar();
+  });
+  document.getElementById('pastNext').addEventListener('click', () => {
+    calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar();
+  });
+  document.getElementById('cal').addEventListener('click', e => {
+    const btn = e.target.closest('[data-pickcal]');
+    if (!btn) return;
+    pickedCalDate = btn.getAttribute('data-pickcal');
+    renderCalendar();
+  });
+  document.getElementById('dayDetail').addEventListener('click', e => {
+    const btn = e.target.closest('[data-calstamp]');
+    if (!btn) return;
+    const [dk, sec, id] = btn.getAttribute('data-calstamp').split('|');
+    toggleStamp(dk, sec, id);
+  });
+
+  document.getElementById('resetHistBtn').addEventListener('click', () => {
+    openAsk('도장 기록을 모두 지울까요?', '지금까지 찍은 모든 칭찬 도장 기록이 초기화돼요. 루틴 설정과 수유·독서기록은 유지돼요.', '모두 지우기', () => {
+      state.stamps = {};
+      saveState();
+      renderAll();
+      showToast('도장 기록을 초기화했어요');
+    });
+  });
+
+  document.getElementById('askNo').addEventListener('click', closeAsk);
+  document.getElementById('askYes').addEventListener('click', () => {
+    if (askCallback) askCallback();
+    closeAsk();
+  });
+  document.getElementById('askModalBg').addEventListener('click', e => {
+    if (e.target.id === 'askModalBg') closeAsk();
+  });
+
+  // 마일스톤 추가/삭제
+  document.getElementById('milestoneList').addEventListener('click', e => {
+    const del = e.target.closest('[data-delms]');
+    if (!del) return;
+    const id = del.getAttribute('data-delms');
+    state.milestoneItems = (state.milestoneItems || []).filter(m => m.id !== id);
+    delete state.milestones[id];
+    saveState();
+    renderMilestones();
+  });
+  document.getElementById('msAddForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const date = document.getElementById('msDateIn').value;
+    const title = document.getElementById('msTitleIn').value.trim();
+    const note = document.getElementById('msNoteIn').value.trim();
+    if (!date || !title) return;
+    if (!state.milestoneItems) state.milestoneItems = [];
+    state.milestoneItems.push({ id: 'ms_' + Date.now(), date, title, note });
+    document.getElementById('msTitleIn').value = '';
+    document.getElementById('msNoteIn').value = '';
+    saveState();
+    renderMilestones();
+    showToast('새 일정을 추가했어요');
+  });
+
+  // 로그인 / 회원가입 전환 & 초대코드 합류
+  function setAuthMode(m) {
+    authMode = m;
+    document.getElementById('modeLoginBtn').className = m === 'login' ? 'btn sm pri' : 'btn sm';
+    document.getElementById('modeSignupBtn').className = m === 'signup' ? 'btn sm pri' : 'btn sm';
+    document.getElementById('authSubmitBtn').textContent = m === 'login' ? '로그인' : '새 계정 만들기';
+    document.getElementById('authErr').hidden = true;
+  }
+  document.getElementById('modeLoginBtn').addEventListener('click', () => setAuthMode('login'));
+  document.getElementById('modeSignupBtn').addEventListener('click', () => setAuthMode('signup'));
+
+  document.getElementById('authForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!sbClient) return;
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPass').value;
+    const errEl = document.getElementById('authErr');
+    const btn = document.getElementById('authSubmitBtn');
+    errEl.hidden = true;
+    btn.disabled = true;
+    btn.textContent = authMode === 'login' ? '로그인 중…' : '가입 중…';
+    try {
+      if (authMode === 'signup') {
+        const { data, error } = await sbClient.auth.signUp({ email, password });
+        if (error) throw error;
+        if (data.session && data.user) {
+          await enterFamilySession(data.user);
+          showToast('가입 완료! 이제 초대 코드로 가족과 공유할 수 있어요');
+        } else {
+          errEl.textContent = '가입 확인 메일을 보냈어요. 메일 인증 후 로그인해 주세요.';
+          errEl.hidden = false;
+        }
+      } else {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        await enterFamilySession(data.user);
+        showToast('로그인 완료! 가족 실시간 동기화가 켜졌어요');
+      }
+    } catch (err) {
+      errEl.textContent = authMode === 'signup'
+        ? '가입에 실패했어요. 이미 등록된 이메일이거나 비밀번호가 6자 미만인지 확인해 주세요.'
+        : '이메일 또는 비밀번호를 다시 확인해 주세요.';
+      errEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = authMode === 'login' ? '로그인' : '새 계정 만들기';
+    }
+  });
+
+  document.getElementById('copyInviteBtn').addEventListener('click', () => {
+    if (!activeInviteCode) return;
+    const txt = activeInviteCode;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast(`초대 코드 ${txt} 복사 완료!`)).catch(() => {
+        fallbackCopy(txt);
+      });
+    } else {
+      fallbackCopy(txt);
+    }
+  });
+  function fallbackCopy(txt) {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast(`초대 코드 ${txt} 복사 완료!`); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  document.getElementById('joinFamilyForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!sbClient || !sbUser) return;
+    const code = document.getElementById('joinCodeIn').value.trim().toUpperCase();
+    if (!code) return;
+    try {
+      const { data, error } = await sbClient.rpc('join_family_by_code', { p_code: code });
+      if (error) throw error;
+      if (!data || !data.length) {
+        showToast('초대 코드를 찾을 수 없어요. 다시 확인해 주세요.');
+        return;
+      }
+      activeFamilyId = data[0].family_id;
+      activeInviteCode = data[0].invite_code || code;
+      document.getElementById('joinCodeIn').value = '';
+      await pullFromCloud();
+      subscribeCloud();
+      document.getElementById('inviteCodeVal').textContent = activeInviteCode;
+      await refreshMembersText();
+      showToast('가족 방에 합류했어요! 이제 실시간으로 함께 기록돼요');
+    } catch (err) {
+      showToast('합류 중 오류가 발생했어요. 코드를 다시 확인해 주세요.');
+    }
+  });
+
+  document.getElementById('authOfflineBtn').addEventListener('click', () => {
+    document.getElementById('authGate').hidden = true;
+    updateSyncPill('☁️ 로컬 모드', false);
+  });
+
+  function openSyncModal() {
+    const cfg = loadSbCfg();
+    document.getElementById('sbUrlIn').value = cfg.url;
+    document.getElementById('sbKeyIn').value = cfg.key;
+    const loggedBox = document.getElementById('syncLoggedInBox');
+    if (sbUser) {
+      loggedBox.hidden = false;
+      document.getElementById('syncUserText').textContent = `로그인 계정: ${sbUser.email}`;
+      document.getElementById('inviteCodeVal').textContent = activeInviteCode || '------';
+      refreshMembersText();
+    } else {
+      loggedBox.hidden = true;
+    }
+    document.getElementById('syncModalBg').hidden = false;
+  }
+  function closeSyncModal() { document.getElementById('syncModalBg').hidden = true; }
+  document.getElementById('syncBtn').addEventListener('click', openSyncModal);
+  document.getElementById('closeSyncModal').addEventListener('click', closeSyncModal);
+  document.getElementById('cancelSyncBtn').addEventListener('click', closeSyncModal);
+  document.getElementById('syncModalBg').addEventListener('click', e => {
+    if (e.target.id === 'syncModalBg') closeSyncModal();
+  });
+  document.getElementById('syncCfgForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const url = document.getElementById('sbUrlIn').value.trim();
+    const key = document.getElementById('sbKeyIn').value.trim();
+    try { localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key })); } catch (err) {}
+    closeSyncModal();
+    await initSupabase();
+  });
+  document.getElementById('syncPullBtn').addEventListener('click', async () => {
+    await pullFromCloud();
+    closeSyncModal();
+    showToast('최신 기록을 불러왔어요');
+  });
+  document.getElementById('syncLogoutBtn').addEventListener('click', async () => {
+    if (sbClient) {
+      try { await sbClient.auth.signOut(); } catch (err) {}
+    }
+    sbUser = null;
+    closeSyncModal();
+    document.getElementById('authGate').hidden = false;
+    updateSyncPill('🔒 로그인 필요', false);
+  });
+
+  renderAll();
+  initSupabase();
+})();
+</script>
+</body>
+</html>
