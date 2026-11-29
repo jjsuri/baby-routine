@@ -1138,7 +1138,7 @@ details.set[open] summary::after{content:"－"}
   };
 
   const STAGES = [
-    { id: 'm7',  n: '7~8개월',  s: '중기·분유분리', amTab: '오전 일과', pmTab: '오후 · 밤잠', defAm: '05:45', defPm: '12:00', showFeed: true },
+    { id: 'm7',  n: '7~8개월',  s: '분유2·이유식2', amTab: '오전 일과', pmTab: '오후 · 밤잠', defAm: '06:00', defPm: '12:00', showFeed: true },
     { id: 'm9',  n: '9~10개월', s: '후기 3끼',     amTab: '오전 일과', pmTab: '오후 · 밤잠', defAm: '06:00', defPm: '12:30', showFeed: true },
     { id: 'm11', n: '11~12개월',s: '어린이집·돌',  amTab: '등원 전',   pmTab: '하원 후',     defAm: '06:30', defPm: '15:30', showFeed: false },
     { id: 'y1',  n: '만 1~2세+',s: '유아 루틴',    amTab: '등원 전',   pmTab: '하원 후',     defAm: '07:00', defPm: '16:00', showFeed: false }
@@ -1147,7 +1147,7 @@ details.set[open] summary::after{content:"－"}
   const LIB = {
     // 7~10개월 영아 핵심 루틴
     first_milk: {
-      name: '기상 & 1차 분유 (첫수)', min: 30, dom: ['self', 'emo'], badge: '200~240ml',
+      name: '기상 & 첫수 분유 (유산균)', min: 30, dom: ['self', 'emo'], badge: '240ml',
       ideas: {
         m7: ['밤잠 10~11시간 통잠 후 첫수 200~240ml 든든히 먹이기', '눈 맞추며 "아기 잘 잤어!" 밝게 아침 인사 나누기'],
         m9: ['기상 직후 첫수 200ml 수유 후 1시간 뒤 아침 이유식 준비', '커튼을 함께 열며 아침 햇살 보여주기'],
@@ -1177,7 +1177,7 @@ details.set[open] summary::after{content:"－"}
       tip: '낮잠 1에서 깬 직후 30분 이내에 이유식을 먹이면 졸음 짜증 없이 훨씬 잘 먹어요.'
     },
     solid1: {
-      name: '1차 이유식 (중기 7~8배죽)', min: 30, dom: ['self', 'fine'], badge: '100~130g', special: 'solid',
+      name: '1차 이유식 (오전 10시)', min: 30, dom: ['self', 'fine'], badge: '200~230g', special: 'solid',
       ideas: {
         m7: ['오트밀·감자 등으로 되직한 7~8배죽(100~130g) 단독 섭취 목표', '식전 턱·입 주변 바세린 코팅 후 시작, 식후 보충 분유 대신 빨대컵 물!'],
         m9: ['하루 3끼 후기 이유식(무른 진밥) + 핑거푸드 집어 먹기 연습', '식사 끝 신호로 "맘마 다 먹었다!" 하며 빨대컵 물 마시기'],
@@ -1227,7 +1227,7 @@ details.set[open] summary::after{content:"－"}
       tip: '막수(18:30)와 7시 밤잠을 지키려면 마지막 낮잠은 40분을 넘기지 않는 것이 포인트예요.'
     },
     solid2: {
-      name: '2차 이유식 (이른 저녁)', min: 30, dom: ['self', 'fine'], badge: '100~130g', special: 'solid',
+      name: '2차 이유식 (오후 2시 전후)', min: 30, dom: ['self', 'fine'], badge: '190~210g', special: 'solid',
       ideas: {
         m7: ['마지막 낮잠 깬 직후 16:30~17:00 단독 이유식 (100~130g)', '보충 분유는 생략하고 빨대컵 물만 주어 18:30 막수까지 2시간 텀 확보!'],
         m9: ['저녁 후기 이유식 + 부드러운 채소 스틱이나 귤 과육(속껍질 제거) 소량'],
@@ -1247,7 +1247,7 @@ details.set[open] summary::after{content:"－"}
       tip: '침독이 붉을 때는 물티슈 대신 미온수로 씻기고, 축축해진 턱받이는 바로 새것으로 갈아주세요.'
     },
     last_milk: {
-      name: '3차 분유 (막수) & 7시 밤잠', min: 30, dom: ['self', 'emo'], badge: '220~240ml',
+      name: '막수 분유 & 7시 밤잠', min: 30, dom: ['self', 'emo'], badge: '240ml',
       ideas: {
         m7: ['18:30~19:00 막수 220~240ml 든든히 채우고 7시 취침 루틴!', '조명 낮추고 자장가·토닥임 → 잠든 직후 턱 장벽 연고(필요시 처방 연고) 얇게 도포'],
         m9: ['막수 후 거즈·실리콘 칫솔로 치아·잇몸 부드럽게 닦고 수면 의식'],
@@ -1335,16 +1335,18 @@ details.set[open] summary::after{content:"－"}
     m7: {
       am: [
         { id: 'first_milk', min: 30 },
-        { id: 'tummy_play', min: 45 },
+        { id: 'tummy_play', min: 60 },
         { id: 'nap1',       min: 60 },
+        { id: 'sense_book', min: 90 },
         { id: 'solid1',     min: 30 },
-        { id: 'sense_book', min: 30 }
+        { id: 'peekaboo',   min: 90 }
       ],
       pm: [
         { id: 'nap2',       min: 90 },
-        { id: 'mid_milk',   min: 30 },
-        { id: 'nap3',       min: 35 },
         { id: 'solid2',     min: 30 },
+        { id: 'stroll',     min: 110 },
+        { id: 'nap3',       min: 40 },
+        { id: 'music_play', min: 50 },
         { id: 'bath_skin',  min: 30 },
         { id: 'last_milk',  min: 30 }
       ]
@@ -1484,13 +1486,24 @@ details.set[open] summary::after{content:"－"}
 
   const FEED_PRESETS = {
     mid_sep: {
-      label: '중기 2끼 · 분유 3회',
-      milkGoal: 600, solidGoal: 220,
-      hint: '식후 보충 분유 대신 빨대컵 물로 마무리해요',
+      label: '분유 2회 · 이유식 2끼',
+      milkGoal: 480, solidGoal: 400,
+      hint: '첫수 240 + 막수 240(480ml) · 이유식 2끼(400g+) 기준이에요',
       slots: [
-        { id: 'm1', type: 'milk',  label: '첫수',     def: 220 },
-        { id: 'm2', type: 'milk',  label: '낮 분유',  def: 200 },
-        { id: 'm3', type: 'milk',  label: '막수',     def: 240 },
+        { id: 'm1', type: 'milk',  label: '첫수 (유산균)', def: 240 },
+        { id: 'm3', type: 'milk',  label: '막수',          def: 240 },
+        { id: 's1', type: 'solid', label: '1차 이유식',    def: 200 },
+        { id: 's2', type: 'solid', label: '2차 이유식',    def: 200 }
+      ]
+    },
+    mid_3milk: {
+      label: '중기 2끼 · 분유 3회',
+      milkGoal: 600, solidGoal: 240,
+      hint: '낮 분유를 함께 챙기는 3회 수유 패턴이에요',
+      slots: [
+        { id: 'm1', type: 'milk',  label: '첫수',       def: 220 },
+        { id: 'm2', type: 'milk',  label: '낮 분유',    def: 200 },
+        { id: 'm3', type: 'milk',  label: '막수',       def: 240 },
         { id: 's1', type: 'solid', label: '1차 이유식', def: 120 },
         { id: 's2', type: 'solid', label: '2차 이유식', def: 120 }
       ]
@@ -1608,7 +1621,7 @@ details.set[open] summary::after{content:"－"}
       birth: birth || '2026-04-01',
       stage: stg,
       timesByStage: {
-        m7:  { am: '05:45', pm: '12:00' },
+        m7:  { am: '06:00', pm: '12:00' },
         m9:  { am: '06:00', pm: '12:30' },
         m11: { am: '06:30', pm: '15:30' },
         y1:  { am: '07:00', pm: '16:00' }
@@ -1765,6 +1778,9 @@ details.set[open] summary::after{content:"－"}
     if (op.op === 'add_book') return `${dt}📚 독서기록 추가: ${op.title}`;
     if (op.op === 'add_milestone') return `${dt}🗓️ 일정 추가: ${op.title} (${op.date || ''})`;
     if (op.op === 'remove_routine') return `루틴에서 "${op.query}" 빼기`;
+    if (op.op === 'set_times') return `시작 시각 변경 (오전 ${op.am || '-'} / 오후 ${op.pm || '-'})`;
+    if (op.op === 'set_routine') return `시간표 전체 업데이트 (${op.stage || curChild().stage})`;
+    if (op.op === 'set_feed_config') return `수유·이유식 방식 변경 (${op.hint || '새 목표 적용'})`;
     return `${dt}${op.op}`;
   }
 
@@ -1825,6 +1841,38 @@ details.set[open] summary::after{content:"－"}
           currentRoutines()[sec] = arr.filter(r => !getItemDef(r.id).name.replace(/\s+/g, '').includes(q));
           if (currentRoutines()[sec].length < before) applied.push(`"${op.query}" 제외`);
         });
+      } else if (op.op === 'set_times') {
+        const stg = op.stage || kid.stage;
+        if (!kid.timesByStage[stg]) kid.timesByStage[stg] = { am: '06:00', pm: '12:00' };
+        if (op.am) kid.timesByStage[stg].am = op.am;
+        if (op.pm) kid.timesByStage[stg].pm = op.pm;
+        applied.push('시작 시각');
+      } else if (op.op === 'set_routine') {
+        const stg = op.stage || kid.stage;
+        if (!kid.routinesByStage[stg]) kid.routinesByStage[stg] = { am: [], pm: [] };
+        if (Array.isArray(op.am)) kid.routinesByStage[stg].am = op.am;
+        if (Array.isArray(op.pm)) kid.routinesByStage[stg].pm = op.pm;
+        applied.push('시간표 업데이트');
+      } else if (op.op === 'set_feed_config') {
+        if (op.preset && FEED_PRESETS[op.preset]) {
+          const p = FEED_PRESETS[op.preset];
+          kid.feedConfig = {
+            preset: op.preset,
+            milkGoal: p.milkGoal,
+            solidGoal: p.solidGoal,
+            hint: p.hint,
+            slots: JSON.parse(JSON.stringify(p.slots))
+          };
+        } else {
+          kid.feedConfig = Object.assign({}, kid.feedConfig, {
+            preset: op.preset || 'custom',
+            milkGoal: op.milkGoal !== undefined ? Number(op.milkGoal) : kid.feedConfig.milkGoal,
+            solidGoal: op.solidGoal !== undefined ? Number(op.solidGoal) : kid.feedConfig.solidGoal,
+            hint: op.hint || kid.feedConfig.hint,
+            slots: Array.isArray(op.slots) ? op.slots : kid.feedConfig.slots
+          });
+        }
+        applied.push('수유·이유식 방식');
       }
     });
     if (applied.length) {
