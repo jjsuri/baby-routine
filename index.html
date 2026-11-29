@@ -4232,7 +4232,7 @@ details.set[open] summary::after{content:"－"}
 {"ops":[{"op":"set_feed","slot":"슬롯명","amount":220,"type":"milk|solid","date":"YYYY-MM-DD"},{"op":"toggle_care","id":"vaseline|straw|warmwash|sleepbalm","value":true,"date":"YYYY-MM-DD"},{"op":"set_stamp","query":"활동명 일부","done":true,"date":"YYYY-MM-DD"},{"op":"add_book","title":"책 제목","memo":"메모","date":"YYYY-MM-DD"},{"op":"add_milestone","date":"YYYY-MM-DD","title":"일정명","note":"메모"},{"op":"remove_routine","query":"뺄 활동명"}]}
 "어제"면 하루 전 날짜를 쓰고 해당하는 항목만 ops 배열에 넣으세요.`;
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4630,7 +4630,7 @@ details.set[open] summary::after{content:"－"}
   }
 
   async function callUserGeminiSearch(apiKey, prompt) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
     async function runReq(useSearch) {
       const body = useSearch
         ? { contents: [{ parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.2 } }
