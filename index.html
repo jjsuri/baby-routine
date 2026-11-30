@@ -1090,73 +1090,251 @@ body{ background:var(--bg); color:var(--ink); }
   background:var(--brand); border-color:var(--brand); color:#1B1014;
 }
 
+
+/* =====================================================================
+   하루아기 2.0 — Structural Redesign (Desktop Sidebar + 2-Col + Hero Ring + FAB Sheet)
+   ===================================================================== */
+.haru-top{ gap:10px; padding-top:2px; }
+.topbar-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.subbar-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.haru-top .haru-brand{ margin:0; gap:10px; }
+.haru-top .brand-mark, .haru-top .brand-mark svg{ width:36px; height:36px; border-radius:10px; }
+.haru-top .brand-name{ font-size:18px; }
+.haru-top .brand-sub{ font-size:12px; }
+.haru-top .daynav{ margin:0; gap:6px; }
+.haru-top .eyebrow{ font-size:13.5px; font-weight:800; color:var(--ink); }
+.haru-top .kidbar{ margin:0; gap:6px; }
+.haru-top .iconbtn{ width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; padding:0; }
+.haru-top .syncpill{ min-height:36px; padding:0 12px; font-size:12px; font-weight:700; display:inline-flex; align-items:center; }
+
+/* Midnight Navy Integrated Hero Card */
+.haru-hero{
+  background-color:#1B243B; background-image:linear-gradient(135deg, #1B243B 0%, #243152 100%);
+  color:#F6F7FB; border-radius:22px; padding:18px 20px;
+  display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, 1.2fr); gap:16px; align-items:center;
+  box-shadow:0 12px 30px rgba(27,36,59,.18);
+}
+.hero-left{ display:flex; align-items:center; gap:14px; min-width:0; }
+.hero-ring-wrap{ position:relative; width:76px; height:76px; flex:none; }
+.hero-ring{ width:76px; height:76px; display:block; }
+#heroRingArc{ transition:stroke-dashoffset .45s cubic-bezier(.22,1,.36,1); }
+.hero-ring-pct{
+  position:absolute; inset:0; display:grid; place-items:center;
+  font-size:15px; font-weight:900; color:#FFFFFF; font-variant-numeric:tabular-nums;
+}
+.hero-meta{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+.hero-age{
+  align-self:flex-start; background:rgba(255,255,255,.12) !important;
+  border:1px solid rgba(255,255,255,.22) !important; color:#E8EEFC !important;
+  font-size:11.5px; padding:3px 10px !important;
+}
+.hero-tot-label{ font-size:11.5px; color:rgba(232,238,252,.78); font-weight:600; margin-top:2px; }
+.hero-tot-val{ font-size:18px; font-weight:900; color:#FFFFFF; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.hero-metrics{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.hero-mcard{
+  background:rgba(255,255,255,.09) !important;
+  border:1px solid rgba(255,255,255,.14) !important;
+  border-radius:14px !important; padding:11px 12px !important;
+  box-shadow:none !important; text-align:left !important;
+}
+.hero-mcard .slbl{ color:rgba(232,238,252,.78) !important; font-size:11px; }
+.hero-mcard .sval{ color:#FFFFFF !important; font-size:16px !important; margin-top:2px; }
+.hero-mcard.milk .sval{ color:#FFB4A9 !important; }
+.hero-mcard.sleep .sval{ color:#BCC7FF !important; }
+.hero-mcard .ssub{ color:rgba(232,238,252,.72) !important; font-size:11px; }
+
+@media (max-width:720px){
+  .haru-hero{ grid-template-columns:1fr; padding:16px; gap:12px; border-radius:18px; }
+  .hero-ring-wrap, .hero-ring{ width:64px; height:64px; }
+  .hero-ring-pct{ font-size:13.5px; }
+  .hero-tot-val{ font-size:16px; }
+}
+
+/* Timeline Feed Slots + 2x2 Care Check Tiles */
+.log-grid{ display:grid; grid-template-columns:1fr; gap:16px; }
+.fslots{ position:relative; padding-left:14px; border-top:none !important; margin-top:12px !important; }
+.fslots::before{
+  content:""; position:absolute; left:4px; top:14px; bottom:14px; width:2px;
+  background:var(--line); border-radius:2px;
+}
+.fslot{ position:relative; padding:10px 0 10px 10px !important; }
+.fslot-lbl{ display:inline-flex; align-items:center; gap:7px; font-weight:800; color:var(--ink); font-size:14px; }
+.ftype-dot{ width:8px; height:8px; border-radius:50%; flex:none; }
+.ftype-dot.milk{ background:var(--brand); }
+.ftype-dot.solid{ background:var(--d-self); }
+.carestrip{ display:grid !important; grid-template-columns:1fr 1fr; gap:8px !important; margin-top:12px; }
+.care-tile{
+  display:flex !important; align-items:center; gap:8px; justify-content:flex-start;
+  width:100%; border-radius:12px !important; padding:10px 12px !important; min-height:44px !important;
+  background:var(--soft) !important; border:1px solid var(--line) !important;
+  color:var(--ink) !important; font-size:12.5px; font-weight:700; text-align:left;
+}
+.care-tile .ct-check{
+  width:18px; height:18px; border-radius:6px; border:1.5px solid var(--muted);
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  background:var(--card); color:#FFFFFF;
+}
+.care-tile[aria-pressed="true"]{
+  background:var(--brand-soft) !important; border-color:var(--brand) !important; color:var(--brand-ink) !important;
+}
+.care-tile[aria-pressed="true"] .ct-check{
+  background:var(--brand); border-color:var(--brand);
+}
+
+/* Floating Action Button (FAB) & Popover AI Sheet */
+.ai-fab{
+  position:fixed; right:18px; bottom:82px; z-index:55;
+  display:inline-flex; align-items:center; gap:7px;
+  background:#B84234; color:#FFFFFF; border:none; border-radius:9999px;
+  padding:0 18px; height:48px; font-size:14px; font-weight:800;
+  box-shadow:0 10px 24px rgba(217,93,78,.36); cursor:pointer;
+  transition:transform .16s ease, box-shadow .16s ease;
+}
+.ai-fab:hover{ transform:translateY(-2px); box-shadow:0 14px 28px rgba(217,93,78,.42); }
+.ai-fab:active{ transform:scale(.96); }
+.ai-sheet-scrim{
+  position:fixed; inset:0; background:rgba(15,21,36,.42); backdrop-filter:blur(3px);
+  z-index:60;
+}
+.ai-sheet{
+  position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:65;
+  width:min(520px, calc(100% - 24px));
+  background:var(--card); border:1px solid var(--line); border-radius:22px;
+  padding:16px 18px 18px; box-shadow:0 24px 60px rgba(15,21,36,.28);
+}
+.ai-sheet-head{
+  display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;
+}
+.ai-sheet-title{
+  display:inline-flex; align-items:center; gap:8px; font-size:15px; font-weight:800; color:var(--ink);
+}
+.ai-close{ width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; padding:0; }
+
+/* Desktop True Sidebar + 2-Column App Shell (>=960px) */
+.sb-brand{ display:none; }
+@media (min-width:960px){
+  body{ padding-bottom:32px !important; }
+  .app{
+    margin-left:236px !important;
+    max-width:1120px !important;
+    padding:24px 36px 48px !important;
+  }
+  .haru-top .haru-brand{ display:none; }
+  .topbar-row{ justify-content:flex-end; }
+  .log-grid{
+    grid-template-columns:minmax(0, 1.32fr) minmax(0, 1fr);
+    gap:20px; align-items:start;
+  }
+  /* Turn bottom nav into Fixed Left Sidebar! */
+  .bnav{
+    position:fixed !important; top:0 !important; left:0 !important; right:auto !important; bottom:0 !important;
+    transform:none !important; width:236px !important; border-radius:0 !important;
+    border-top:none !important; border-right:1px solid var(--line) !important;
+    padding:22px 14px !important; box-shadow:none !important;
+    display:flex; flex-direction:column; gap:20px; background:var(--card) !important;
+  }
+  .sb-brand{
+    display:flex; align-items:center; gap:11px; padding:4px 8px 12px;
+    border-bottom:1px solid var(--line);
+  }
+  .sb-title{ font-size:19px; font-weight:900; color:var(--ink); letter-spacing:-.03em; line-height:1.15; }
+  .sb-sub{ font-size:11.5px; font-weight:700; color:var(--muted); }
+  .bnav-in{
+    display:flex !important; flex-direction:column !important; gap:6px !important;
+    max-width:none !important; margin:0 !important;
+  }
+  .bnav-in button{
+    flex-direction:row !important; justify-content:flex-start !important;
+    gap:12px !important; padding:11px 14px !important; font-size:14.5px !important;
+    min-height:44px; border-radius:12px !important;
+  }
+  .ai-fab{ right:28px; bottom:28px; height:52px; padding:0 22px; }
+  .ai-sheet{ left:auto; right:28px; bottom:92px; transform:none; width:440px; }
+}
+
+
+.haru-hero .hero-mcard.milk, .haru-hero .hero-mcard.sleep{
+  background-color:rgba(255,255,255,.10) !important;
+  background-image:none !important;
+  border-color:rgba(255,255,255,.16) !important;
+}
+#milkTotal{ color:var(--morning-ink) !important; }
+
 </style>
 </head>
 <body>
 <div class="app" id="app" data-sec="am">
-  <header class="top">
-    <div class="utilbar">
-      <span class="agepill" id="agePill">👶 생후 7개월</span>
+  <header class="top haru-top">
+    <div class="topbar-row">
+      <h1 class="ttl haru-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="12" fill="var(--navy)"/>
+            <path d="M23.5 11.5a9.5 9.5 0 1 0 6.5 16.5 7.5 7.5 0 1 1-6.5-16.5Z" fill="#F6F7FB"/>
+            <circle cx="27.5" cy="14" r="3.2" fill="var(--brand)"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">하루아기</span>
+          <span class="brand-sub"><em id="kidName">우리 아기</em></span>
+        </span>
+      </h1>
       <div class="utilbtns">
-        <button type="button" class="syncpill" id="syncBtn" title="클라우드 동기화 설정">☁️ 로컬 모드</button>
-        <button type="button" class="iconbtn" id="soundBtn" aria-label="도장 소리 켜기/끄기" title="도장 소리">🔊</button>
-        <button type="button" class="iconbtn" id="themeBtn" aria-label="화면 테마 바꾸기" title="라이트/다크 모드">🌙</button>
+        <button type="button" class="syncpill" id="syncBtn" title="클라우드 동기화 설정">로컬 모드</button>
+        <button type="button" class="iconbtn" id="soundBtn" aria-label="도장 소리 켜기/끄기" title="도장 소리"></button>
+        <button type="button" class="iconbtn" id="themeBtn" aria-label="화면 테마 바꾸기" title="라이트/다크 모드"></button>
       </div>
     </div>
 
-    <div class="daynav">
-      <button class="dnav" id="dayPrev" type="button" aria-label="이전 날">‹</button>
-      <p class="eyebrow" id="todayText" aria-live="polite"></p>
-      <button class="dnav" id="dayNext" type="button" aria-label="다음 날">›</button>
-      <button class="linkbtn" id="dayToday" type="button" hidden>오늘로</button>
+    <div class="subbar-row">
+      <div class="daynav">
+        <button class="dnav" id="dayPrev" type="button" aria-label="이전 날">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <p class="eyebrow" id="todayText" aria-live="polite"></p>
+        <button class="dnav" id="dayNext" type="button" aria-label="다음 날">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button class="linkbtn" id="dayToday" type="button" hidden>오늘</button>
+      </div>
+      <div class="kidbar" id="kidBar" role="group" aria-label="아이 선택"></div>
     </div>
-
-    <div class="kidbar" id="kidBar" role="group" aria-label="아이 선택"></div>
-    <h1 class="ttl haru-brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 40 40" fill="none">
-          <rect width="40" height="40" rx="12" fill="var(--navy)"/>
-          <path d="M23.5 11.5a9.5 9.5 0 1 0 6.5 16.5 7.5 7.5 0 1 1-6.5-16.5Z" fill="#F6F7FB"/>
-          <circle cx="27.5" cy="14" r="3.2" fill="var(--brand)"/>
-        </svg>
-      </span>
-      <span class="brand-copy">
-        <span class="brand-name">하루아기</span>
-        <span class="brand-sub"><em id="kidName">우리 아기</em>의 하루 기록</span>
-      </span>
-    </h1>
-
   </header>
 
   <!-- ① 기록 탭 -->
   <div class="tabpane" id="pane-log" data-pane="log">
   <!-- ⏱️ 베이비타임 스타일 실시간 경과 요약 (마지막 분유 · 이유식 · 수면) -->
-  <section class="sincebar" id="sinceBar" aria-label="마지막 수유 및 수면 경과">
-    <div class="sincecard milk" id="sinceFeedCard">
-      <span class="slbl">마지막 수유 · 이유식</span>
-      <span class="sval" id="sinceMilkVal">기록 없음</span>
-      <span class="ssub" id="sinceMilkSub">-</span>
+  <section class="haru-hero" id="sinceBar" aria-label="오늘 요약 및 마지막 수유·수면 경과">
+    <div class="hero-left">
+      <div class="hero-ring-wrap" aria-hidden="true">
+        <svg class="hero-ring" viewBox="0 0 88 88">
+          <circle cx="44" cy="44" r="36" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="8"/>
+          <circle id="heroRingArc" cx="44" cy="44" r="36" fill="none" stroke="var(--brand)" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" transform="rotate(-90 44 44)"/>
+        </svg>
+        <div class="hero-ring-pct" id="heroPct">0%</div>
+      </div>
+      <div class="hero-meta">
+        <span class="agepill hero-age" id="agePill">생후 7개월</span>
+        <div class="hero-tot-label">오늘 수유 · 이유식</div>
+        <div class="hero-tot-val" id="heroTotVal">0ml / 0g</div>
+      </div>
     </div>
-    <div class="sincecard sleep">
-      <span class="slbl">마지막 수면</span>
-      <span class="sval" id="sinceSleepVal">기록 없음</span>
-      <span class="ssub" id="sinceSleepSub">-</span>
+    <div class="hero-metrics">
+      <div class="sincecard milk hero-mcard" id="sinceFeedCard">
+        <span class="slbl">마지막 수유 · 이유식</span>
+        <span class="sval" id="sinceMilkVal">기록 없음</span>
+        <span class="ssub" id="sinceMilkSub">-</span>
+      </div>
+      <div class="sincecard sleep hero-mcard">
+        <span class="slbl">마지막 수면</span>
+        <span class="sval" id="sinceSleepVal">기록 없음</span>
+        <span class="ssub" id="sinceSleepSub">-</span>
+      </div>
     </div>
   </section>
 
   <!-- ✨ AI 한 줄 기록 (Gemini Edge Function + 음성 입력 + 로컬 빠른 인식) -->
-  <section class="aibar" aria-label="AI 한 줄 기록">
-    <form class="aiform" id="aiForm">
-      <input class="field" id="aiInput" placeholder="✨ 말로 기록: 첫수 220, 1차 이유식 120, 바세린, 목욕" maxlength="160" autocomplete="off">
-      <button type="button" class="micbtn" id="aiPasteBtn" title="복사한 내용 바로 반영" aria-label="클립보드 붙여넣기 반영">📋</button>
-      <button type="button" class="micbtn" id="aiMicBtn" title="음성으로 말하기" aria-label="음성으로 말하기">🎙️</button>
-      <button type="submit" class="btn pri sm" id="aiSendBtn">반영</button>
-    </form>
-    <div class="aihint">
-      <span id="aiStatusText">✨ 분유·이유식·도장·책·일정을 한 줄로 말하면 바로 기록돼요</span>
-      <button type="button" class="linkbtn" id="openAiKeyBtn">🔑 내 AI 키 설정</button>
-    </div>
-  </section>
+  <div class="log-grid">
 
   <!-- 이한이 맞춤: 수유량 · 이유식 · 침독 케어 유연 트래커 -->
   <section class="feedcard" id="feedCard" aria-labelledby="feedH">
@@ -1247,6 +1425,7 @@ body{ background:var(--bg); color:var(--ink); }
     </form>
   </section>
 
+  </div><!-- /log-grid -->
   </div><!-- /pane-log -->
 
   <!-- ② 루틴 탭 -->
@@ -1504,6 +1683,10 @@ body{ background:var(--bg); color:var(--ink); }
 
 <!-- 하단 고정 4탭 네비게이션 -->
 <nav class="bnav" id="bottomNav" aria-label="메인 메뉴">
+  <div class="sb-brand" aria-hidden="true">
+    <span class="brand-mark"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="12" fill="var(--navy)"/><path d="M23.5 11.5a9.5 9.5 0 1 0 6.5 16.5 7.5 7.5 0 1 1-6.5-16.5Z" fill="#F6F7FB"/><circle cx="27.5" cy="14" r="3.2" fill="var(--brand)"/></svg></span>
+    <div><div class="sb-title">하루아기</div><div class="sb-sub">HaruAgi</div></div>
+  </div>
   <div class="bnav-in" role="tablist">
     <button type="button" role="tab" data-nav="log" aria-selected="true">
       <span class="bi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v3l-3 3.5a2 2 0 0 0-.5 1.3V19a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-8.2a2 2 0 0 0-.5-1.3L14 6V3"/><path d="M7 13h10"/></svg></span>
@@ -1527,6 +1710,36 @@ body{ background:var(--bg); color:var(--ink); }
     </button>
   </div>
 </nav>
+<div class="ai-sheet-scrim" id="aiSheetScrim" hidden></div>
+<section class="aibar ai-sheet" id="aiBar" aria-label="말로 빠른 기록" hidden>
+  <div class="ai-sheet-head">
+    <div class="ai-sheet-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      <span>말로 빠르게 기록</span>
+    </div>
+    <button type="button" class="iconbtn ai-close" id="aiSheetClose" aria-label="닫기">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <form class="aiform" id="aiForm">
+    <input class="field" id="aiInput" placeholder="예: 첫수 220, 1차 이유식 120, 바세린, 목욕" maxlength="160" autocomplete="off">
+    <button type="button" class="micbtn" id="aiPasteBtn" title="복사한 내용 바로 반영" aria-label="클립보드 붙여넣기 반영">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+    </button>
+    <button type="button" class="micbtn" id="aiMicBtn" title="음성으로 말하기" aria-label="음성으로 말하기">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+    </button>
+    <button type="submit" class="btn pri sm" id="aiSendBtn">반영</button>
+  </form>
+  <div class="aihint">
+    <span id="aiStatusText">분유·이유식·도장·책·일정을 한 줄로 말하면 자동 기록돼요</span>
+    <button type="button" class="linkbtn" id="openAiKeyBtn">AI 키 설정</button>
+  </div>
+</section>
+<button type="button" class="ai-fab" id="aiFabBtn" aria-label="말로 빠른 기록 열기" aria-expanded="false">
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+  <span>말로 기록</span>
+</button>
 
 <!-- 첫 로그인 아기 프로필 설정 화면 (신규 가족 전용) -->
 <div class="authgate" id="onboardGate" hidden>
@@ -2219,10 +2432,10 @@ body{ background:var(--bg); color:var(--ink); }
   };
 
   const CARE_ITEMS = [
-    { id: 'vaseline', label: '🧴 식전 턱 바세린 코팅' },
-    { id: 'straw',    label: '🥤 식후 빨대컵 물' },
-    { id: 'warmwash', label: '💧 미온수 세안·톡톡 건조' },
-    { id: 'sleepbalm',label: '🌙 잠든 후 장벽 보습' }
+    { id: 'vaseline', label: '식전 턱 바세린 코팅' },
+    { id: 'straw',    label: '식후 빨대컵 물' },
+    { id: 'warmwash', label: '미온수 세안·톡톡 건조' },
+    { id: 'sleepbalm',label: '잠든 후 장벽 보습' }
   ];
 
   const DEFAULT_MILESTONES = [
@@ -3001,16 +3214,16 @@ body{ background:var(--bg); color:var(--ink); }
     const root = document.documentElement;
     if (state.theme === 'dark') {
       root.setAttribute('data-theme', 'dark');
-      document.getElementById('themeBtn').textContent = '☀️';
+      document.getElementById('themeBtn').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
     } else if (state.theme === 'light') {
       root.setAttribute('data-theme', 'light');
-      document.getElementById('themeBtn').textContent = '🌙';
+      document.getElementById('themeBtn').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
     } else {
       root.removeAttribute('data-theme');
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      document.getElementById('themeBtn').textContent = prefersDark ? '☀️' : '🌙';
+      document.getElementById('themeBtn').innerHTML = prefersDark ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
     }
-    document.getElementById('soundBtn').textContent = state.sound ? '🔊' : '🔇';
+    document.getElementById('soundBtn').innerHTML = state.sound ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>';
   }
 
   /* ===== 렌더링 ===== */
@@ -3038,7 +3251,7 @@ body{ background:var(--bg); color:var(--ink); }
 
     const age = calcAgeInfo(curChild().birth, viewDate);
     document.getElementById('agePill').textContent =
-      `👶 생후 ${age.months}개월 ${age.remDays}일 (D+${age.diffDays})`;
+      `생후 ${age.months}개월 ${age.remDays}일 · D+${age.diffDays}`;
 
     document.getElementById('ages').innerHTML = STAGES.map(s => `
       <button type="button" class="chip" data-stage="${s.id}" aria-pressed="${curChild().stage === s.id}">
@@ -3105,7 +3318,7 @@ body{ background:var(--bg); color:var(--ink); }
       return `
         <div class="fslot">
           <div class="fmeta">
-            <span>${sl.type === 'milk' ? '🍼' : '🥣'} ${esc(sl.label)}</span>
+            <span class="fslot-lbl"><span class="ftype-dot ${sl.type}" aria-hidden="true"></span>${esc(sl.label)}</span>
             <input type="time" class="ftimein" value="${esc(tStr)}" data-ftime="${sl.id}" aria-label="${esc(sl.label)} 기록 시각">
           </div>
           <span class="fstep">
@@ -3150,7 +3363,7 @@ body{ background:var(--bg); color:var(--ink); }
 
     document.getElementById('careStrip').innerHTML = CARE_ITEMS.map(ci => {
       const on = !!f.care[ci.id];
-      return `<button type="button" class="carechip" data-care="${ci.id}" aria-pressed="${on}">${on ? '✓ ' : ''}${ci.label}</button>`;
+      return `<button type="button" class="carechip care-tile" data-care="${ci.id}" aria-pressed="${on}"><span class="ct-check" aria-hidden="true">${on ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : ''}</span><span class="ct-lbl">${ci.label}</span></button>`;
     }).join('');
   }
 
@@ -5815,5 +6028,55 @@ body{ background:var(--bg); color:var(--ink); }
   window.addEventListener('beforeunload', () => clearInterval(sinceTimer));
 })();
 </script>
+
+<script>
+/* HaruAgi 2.0 — Hero Progress Ring Sync + AI FAB Sheet Controller */
+(() => {
+  const fab = document.getElementById('aiFabBtn');
+  const sheet = document.getElementById('aiBar');
+  const scrim = document.getElementById('aiSheetScrim');
+  const closeBtn = document.getElementById('aiSheetClose');
+  const aiIn = document.getElementById('aiInput');
+  const setOpen = (open) => {
+    if (!sheet || !scrim || !fab) return;
+    sheet.hidden = !open;
+    scrim.hidden = !open;
+    fab.setAttribute('aria-expanded', String(open));
+    if (open && aiIn) setTimeout(() => aiIn.focus(), 40);
+  };
+  if (fab) fab.addEventListener('click', () => setOpen(sheet.hidden));
+  if (closeBtn) closeBtn.addEventListener('click', () => setOpen(false));
+  if (scrim) scrim.addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet && !sheet.hidden) setOpen(false); });
+
+  const syncHeroRing = () => {
+    const totEl = document.getElementById('feedTot') || document.querySelector('.ftotsum');
+    const arc = document.getElementById('heroRingArc');
+    const pctEl = document.getElementById('heroPct');
+    const valEl = document.getElementById('heroTotVal');
+    if (!arc || !pctEl || !valEl) return;
+    const inputs = [...document.querySelectorAll('.fslot input[data-fnum]')];
+    let milk = 0, solid = 0;
+    inputs.forEach(inp => {
+      const v = parseInt(inp.value, 10) || 0;
+      const unit = inp.parentElement?.textContent || '';
+      if (unit.includes('g')) solid += v; else milk += v;
+    });
+    const goalText = document.querySelector('.ftotsum')?.textContent || '';
+    const mGoal = parseInt((goalText.match(/분유\s*(\d+)/) || [])[1] || '480', 10);
+    const sGoal = parseInt((goalText.match(/이유식\s*(\d+)/) || [])[1] || '400', 10);
+    const totalGoal = Math.max(1, mGoal + sGoal);
+    const pct = Math.min(100, Math.round(((milk + solid) / totalGoal) * 100));
+    const circ = 226.2;
+    arc.style.strokeDashoffset = String(circ * (1 - pct / 100));
+    pctEl.textContent = pct + '%';
+    valEl.textContent = `${milk}ml · ${solid}g`;
+  };
+  const fc = document.getElementById('feedCard');
+  if (fc) new MutationObserver(syncHeroRing).observe(fc, { childList: true, subtree: true, characterData: true });
+  setTimeout(syncHeroRing, 300);
+})();
+</script>
+
 </body>
 </html>
