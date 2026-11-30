@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F1F5F3">
 <title>우리 아기의 오늘 루틴</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍼</text></svg>">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=x9ekuwx2u6&submodules=geocoder"></script>
 <link rel="preload" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.woff2" as="font" type="font/woff2" crossorigin>
@@ -757,6 +758,74 @@ details.set[open] summary::after{content:"－"}
   .cafelinks a.ytlink,.evlinks a.ytlink{color:#C92A2A;font-weight:800}
   .evlinks{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;align-items:center}
   .evlinks a{font-size:12px;font-weight:700;color:var(--d-cog);text-decoration:none}
+
+/* === UI/UX Audit Improvements (Contrast, Tap Targets, Responsive, Reduced Motion) === */
+:root{
+  --morning-ink:#9A6700;
+  --d-self-ink:#0B6E5C;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --morning-ink:#F2C14E;
+    --d-self-ink:#4DC6B0;
+  }
+}
+:root[data-theme="dark"]{
+  --morning-ink:#F2C14E;
+  --d-self-ink:#4DC6B0;
+}
+/* WCAG AA Contrast fixes */
+.sincecard.milk .sval{ color:var(--morning-ink); }
+.agepill{ color:var(--d-self-ink); padding:6px 12px; }
+/* WCAG AA Tap-target fixes (>=24px, mobile 36-44px) */
+.fslot .ftimein{ min-height:32px; padding:4px 6px; font-size:12px; border-radius:6px; width:108px; }
+#openAiKeyBtn{ font-size:12px; min-height:36px; padding:6px 8px; display:inline-flex; align-items:center; }
+.head{ min-height:32px; padding:4px 0; }
+.fstep button{ width:32px; height:32px; border-radius:8px; font-size:15px; }
+.fstep .fnum{ height:32px; border-radius:8px; }
+.calnav button{ min-width:36px; min-height:36px; }
+.msrow input[type="checkbox"], .msitem input[type="checkbox"], #msList input[type="checkbox"]{ width:24px; height:24px; min-width:24px; min-height:24px; }
+.msdel, button[aria-label="일정 삭제"]{ min-width:36px; min-height:36px; }
+/* Sleep form labels & layout */
+.sleepform{ grid-template-columns:96px minmax(0,1fr) minmax(0,1fr) auto; gap:8px; align-items:end; }
+.sfield{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+.sflbl{ font-size:11.5px; font-weight:700; color:var(--muted); padding-left:2px; }
+.sleepform select, .sleepform input, .sleepform .sleep-submit{ min-height:40px; }
+/* Mobile ergonomics (<=520px) */
+@media (max-width:520px){
+  .fslot .ftimein{ min-height:36px; }
+  .fstep button{ width:36px; height:36px; }
+  .fstep .fnum{ height:36px; }
+  .aiform{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .aiform input#aiInput{ flex:1 1 100%; min-height:44px; font-size:14px; }
+  .aiform button{ min-height:44px; min-width:44px; }
+  .aiform button#aiSendBtn{ margin-left:auto; padding:0 20px; }
+  .toast{ word-break:keep-all; text-align:center; }
+  .sleepform{ grid-template-columns:1fr 1fr; gap:8px; }
+  .sleepform .sfield:first-child{ grid-column:1 / -1; }
+  .sleepform .sleep-submit{ grid-column:1 / -1; min-height:44px; width:100%; }
+  .sleepform select, .sleepform input{ min-height:44px; }
+}
+/* Desktop floating bottom nav (>=900px) */
+@media (min-width:900px){
+  body{ padding-bottom:96px; }
+  .bnav{
+    left:50%; right:auto; transform:translateX(-50%);
+    width:min(600px, calc(100% - 32px));
+    bottom:16px; border:1px solid var(--line);
+    border-radius:18px; box-shadow:0 8px 24px rgba(30,40,48,.10);
+  }
+}
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration:0.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:0.01ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -820,7 +889,7 @@ details.set[open] summary::after{content:"－"}
     </form>
     <div class="aihint">
       <span id="aiStatusText">✨ 분유·이유식·도장·책·일정을 한 줄로 말하면 바로 기록돼요</span>
-      <button type="button" class="linkbtn" id="openAiKeyBtn" style="font-size:11.5px;padding:2px 4px">🔑 내 AI 키 설정</button>
+      <button type="button" class="linkbtn" id="openAiKeyBtn">🔑 내 AI 키 설정</button>
     </div>
   </section>
 
@@ -903,13 +972,13 @@ details.set[open] summary::after{content:"－"}
     </div>
     <ul class="sleeplist" id="sleepList"></ul>
     <form class="sleepform" id="sleepForm">
-      <select class="field" id="sleepKindIn" aria-label="수면 종류">
+      <label class="sfield"><span class="sflbl">구분</span><select class="field" id="sleepKindIn" aria-label="수면 종류">
         <option value="nap">☀️ 낮잠</option>
         <option value="night">🌙 밤잠</option>
-      </select>
-      <input class="field" type="time" id="sleepStartIn" required aria-label="잠든 시각">
-      <input class="field" type="time" id="sleepEndIn" aria-label="깬 시각 (자는 중이면 비움)">
-      <button type="submit" class="btn pri sm">+ 기록</button>
+      </select></label>
+      <label class="sfield"><span class="sflbl">잠든 시각</span><input class="field" type="time" id="sleepStartIn" aria-label="잠든 시각"></label>
+      <label class="sfield"><span class="sflbl">일어난 시각 (선택)</span><input class="field" type="time" id="sleepEndIn" aria-label="깬 시각 (자는 중이면 비움)"></label>
+      <button type="submit" class="btn pri sm sleep-submit">+ 기록</button>
     </form>
   </section>
 
@@ -3718,7 +3787,7 @@ details.set[open] summary::after{content:"－"}
     const kind = document.getElementById('sleepKindIn').value;
     const start = document.getElementById('sleepStartIn').value;
     const end = document.getElementById('sleepEndIn').value || '';
-    if (!start) return;
+    if (!start) { showToast('잠든 시각을 먼저 입력해 주세요'); document.getElementById('sleepStartIn').focus(); return; }
     const arr = getDaySleeps(viewDate);
     arr.push({ id: 'sl_' + Date.now(), kind, label: '', start, end });
     document.getElementById('sleepStartIn').value = '';
