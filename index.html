@@ -1599,6 +1599,103 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
 .cafefoot{ display:flex; flex-direction:column; gap:6px; align-items:flex-start !important; }
 .cafelinks{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; }
 
+
+/* === Sprint 1 P0 Hotfix Patch (2026-11-30) === */
+/* P0-1: Prevent .outing-search flex-basis:280px from expanding vertically in mobile column layout */
+@media (max-width:759px){
+  .outing-top-flex .outing-search{ flex:0 0 auto !important; width:100% !important; }
+}
+/* P0-2: Keep brand-mark badge navy in dark mode so crescent (#F6F7FB) stays crisp */
+.brand-mark svg rect{ fill:#1B243B !important; }
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .brand-mark{ box-shadow:0 0 0 1px rgba(255,255,255,.16), 0 4px 12px rgba(0,0,0,.32); }
+}
+:root[data-theme="dark"] .brand-mark{ box-shadow:0 0 0 1px rgba(255,255,255,.16), 0 4px 12px rgba(0,0,0,.32); }
+/* P0-3: WCAG 2.2 AA contrast (>=4.5:1) for #authSubmitBtn in light & dark modes */
+#authSubmitBtn{ background:#B84234 !important; border-color:#B84234 !important; color:#FFFFFF !important; }
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) #authSubmitBtn{ background:#F07B6D !important; border-color:#F07B6D !important; color:#1B243B !important; }
+}
+:root[data-theme="dark"] #authSubmitBtn{ background:#F07B6D !important; border-color:#F07B6D !important; color:#1B243B !important; }
+/* P0-4: Ensure solid-food state on hero-mcard also meets contrast on dark hero */
+.haru-hero .hero-mcard.solid .sval{ color:#86EFAC !important; }
+/* P0-5: Ensure map overlay links meet WCAG 2.2 AA 24x24px minimum target size */
+#cafeMap a{ min-width:24px; min-height:24px; display:inline-flex; align-items:center; }
+
+/* === Sprint 2 & 3 Patch: Touch Targets (44px), Header/FAB Ergonomics, 1-Col Mobile Form, Type Floor (12px), Safe Area === */
+
+/* 1. Minimum 12px typography floor for legibility (night-feeding friendly) */
+.sincecard .slbl, .hero-mcard .slbl, .sincecard .ssub, .hero-mcard .ssub,
+.hero-age, .hero-tot-label, .oprog-time, .ai-mini-btn{
+  font-size:12px !important;
+}
+
+/* 2. Safe-area bottom clearance for bottom nav & AI sheet */
+.bnav{
+  padding-bottom:max(8px, env(safe-area-inset-bottom)) !important;
+}
+.ai-sheet{
+  padding-bottom:max(18px, calc(12px + env(safe-area-inset-bottom))) !important;
+}
+
+/* 3. Mobile 44x44px touch targets (WCAG 2.2 SC 2.5.5 / Apple HIG) */
+@media (max-width:759px){
+  .utilbtns button, #soundBtn, #themeBtn, #syncBtn,
+  .daynav button, #dayPrev, #dayNext,
+  .kidpill, #openAddKidBtn,
+  .fstep button, .fstep input.fnum, .fpreset, .ftimein,
+  .btn.sm, .regchip, .radchip, .otype-btn,
+  .outing-search .btn, #useMyLocBtn,
+  .setgrid input, .setgrid select,
+  #openBookModal, .rfold-head{
+    min-height:44px !important;
+  }
+  .utilbtns #soundBtn, .utilbtns #themeBtn,
+  .daynav button, .fstep button, #useMyLocBtn{
+    min-width:44px !important;
+  }
+  .fpreset{ min-width:44px !important; margin-left:4px !important; }
+  /* Compact horizontal spacing so 44px steppers fit cleanly on 375px-390px */
+  .fslot{ gap:6px !important; }
+  .fstep{ gap:4px !important; }
+
+  /* Hide date-bar on tabs where date selection is irrelevant (mental model clarity) */
+  body[data-tab="outing"] .daynav,
+  body[data-tab="stats"] .daynav,
+  body[data-tab="more"] .daynav{
+    display:none !important;
+  }
+  /* Compact header by hiding duplicate kidName subtitle below HaruAgi logo on mobile */
+  .haru-top .brand-sub{ display:none !important; }
+
+  /* Single-column settings form on mobile (NN/g: 78% vs 42% completion) */
+  .setgrid{ grid-template-columns:1fr !important; gap:12px !important; }
+}
+
+/* 4. Restrict '말로 기록' FAB to log & routine tabs so it never obscures stats/more/outing */
+body[data-tab="outing"] .ai-fab,
+body[data-tab="stats"] .ai-fab,
+body[data-tab="more"] .ai-fab{
+  display:none !important;
+}
+@media (max-width:759px){
+  body[data-tab="log"] .tabpane,
+  body[data-tab="routine"] .tabpane{
+    padding-bottom:136px !important;
+  }
+  .ai-fab{
+    right:14px !important;
+    bottom:calc(74px + env(safe-area-inset-bottom)) !important;
+    min-height:46px !important;
+    padding:0 16px !important;
+  }
+}
+
+/* 5. Desktop visual balance & max readable width */
+@media (min-width:960px){
+  .app{ max-width:1120px !important; }
+  .log-grid{ align-items:start; }
+}
 </style>
 </head>
 <body>
@@ -1619,7 +1716,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
         </span>
       </h1>
       <div class="utilbtns">
-        <button type="button" class="syncpill" id="syncBtn" title="클라우드 동기화 설정">로컬 모드</button>
+        <button type="button" class="syncpill" id="syncBtn" title="클라우드 동기화 설정">이 기기 저장</button>
         <button type="button" class="iconbtn" id="soundBtn" aria-label="도장 소리 켜기/끄기" title="도장 소리"></button>
         <button type="button" class="iconbtn" id="themeBtn" aria-label="화면 테마 바꾸기" title="라이트/다크 모드"></button>
       </div>
@@ -1681,7 +1778,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       <h2 id="feedH">오늘 수유 · 이유식</h2>
       <div style="display:flex;align-items:center;gap:6px">
         <span class="goalbadge" id="milkBadge">분유 0 / 600ml</span>
-        <button type="button" class="btn sm" id="editFeedBtn">방식 고치기</button>
+        <button type="button" class="btn sm" id="editFeedBtn">수유 설정</button>
       </div>
     </div>
 
@@ -1823,7 +1920,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
 
   <div class="editbar">
     <span class="eyebrow" id="editHint">활동 이름을 누르면 월령 맞춤 팁이 열려요</span>
-    <button class="btn sm" id="editBtn" type="button">루틴 고치기</button>
+    <button class="btn sm" id="editBtn" type="button">루틴 편집</button>
   </div>
 
   <section class="addpanel" id="addPanel" hidden>
@@ -1848,7 +1945,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
 
   </div><!-- /pane-routine -->
 
-  <!-- ③ 나들이 탭 (동네 행사 + 분좋카 공유 지도) -->
+  <!-- ③ 나들이 탭 (동네 행사 + 아기랑 가기 좋은 카페 공유 지도) -->
   <div class="tabpane" id="pane-outing" data-pane="outing" hidden>
   <!-- 1. 위치 검색 + 통합 반경 + 한 번에 찾기 액션 바 -->
   <section class="outing-locbar" aria-labelledby="regH">
@@ -1863,7 +1960,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
           <span>내 위치</span>
         </button>
-        <button type="submit" class="btn pri sm os-apply">이동</button>
+        <button type="submit" class="btn pri sm os-apply">찾기</button>
       </form>
       <button type="button" class="btn pri outing-all-btn" id="searchAllOutingBtn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -1915,7 +2012,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
           <button type="button" class="regchip" data-amf="all" aria-pressed="true">전체</button>
           <button type="button" class="regchip" data-amf="chair" aria-pressed="false">아기의자</button>
           <button type="button" class="regchip" data-amf="nurse" aria-pressed="false">수유실</button>
-          <button type="button" class="regchip" data-amf="diaper" aria-pressed="false">기갈대</button>
+          <button type="button" class="regchip" data-amf="diaper" aria-pressed="false">기저귀 교환대</button>
         </div>
         <button type="button" class="btn sm" id="toggleAddCafeBtn">+ 카페 직접 추가</button>
       </div>
@@ -1926,7 +2023,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
         <label class="sfield" style="grid-column:1/-1"><span class="sflbl">위치 · 주소</span><input class="field" id="cfAddrIn" placeholder="예: 동탄 호수공원 앞" maxlength="60"></label>
         <label class="sfield"><span class="sflbl">아기의자</span><select class="field" id="cfChairIn" aria-label="아기의자"><option value="?">미확인</option><option value="O">있음</option><option value="X">없음</option></select></label>
         <label class="sfield"><span class="sflbl">수유실</span><select class="field" id="cfNurseIn" aria-label="수유실"><option value="?">미확인</option><option value="O">있음</option><option value="X">없음</option></select></label>
-        <label class="sfield"><span class="sflbl">기갈대</span><select class="field" id="cfDiaperIn" aria-label="기갈대"><option value="?">미확인</option><option value="O">있음</option><option value="X">없음</option></select></label>
+        <label class="sfield"><span class="sflbl">기저귀 교환대</span><select class="field" id="cfDiaperIn" aria-label="기저귀 교환대"><option value="?">미확인</option><option value="O">있음</option><option value="X">없음</option></select></label>
         <label class="sfield" style="grid-column:1/-1"><span class="sflbl">한 줄 팁</span><input class="field" id="cfNoteIn" placeholder="예: 유모차 진입이 편하고 주차가 넉넉해요" maxlength="60"></label>
         <button type="submit" class="btn pri sm" style="grid-column:1/-1;min-height:44px">장소 저장하기</button>
       </form>
@@ -1951,7 +2048,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
         <div class="osec-head">
           <div>
             <h2 id="cafeListH"><span class="pin-dot cafe" style="margin-right:6px"></span>아기동반 카페 목록</h2>
-            <p class="sub">아기의자·수유실·기갈대 버튼을 눌러 정보를 함께 업데이트해요.</p>
+            <p class="sub">아기의자·수유실·기저귀 교환대 버튼을 눌러 정보를 함께 업데이트해요.</p>
           </div>
           <button type="button" class="btn sm" id="searchCafesBtn">카페만 찾기</button>
         </div>
@@ -2342,7 +2439,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
 <div class="authgate" id="authGate" hidden>
   <div class="authcard">
     <div class="auth-logo"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="12" fill="var(--navy)"/><path d="M23.5 11.5a9.5 9.5 0 1 0 6.5 16.5 7.5 7.5 0 1 1-6.5-16.5Z" fill="#F6F7FB"/><circle cx="27.5" cy="14" r="3.2" fill="var(--brand)"/></svg></span><div><h2>하루아기</h2><span class="auth-tagline">HaruAgi · 가족 육아 기록</span></div></div>
-    <p class="sub" style="margin:0">카카오·구글로 3초 만에 로그인하고 <b>초대 코드</b>로 아내·남편과 실시간 공유해요.</p>
+    <p class="sub" style="margin:0">로그인하고 <b>초대 코드</b>로 가족과 육아 기록을 실시간으로 함께 써요.</p>
     <div id="inviteBanner" hidden style="background:color-mix(in srgb,var(--d-self) 12%,var(--card));border:1px solid color-mix(in srgb,var(--d-self) 35%,transparent);color:var(--d-self);border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700">💌 가족 초대 링크로 접속했어요! 로그인하면 자동으로 연결돼요.</div>
     <div class="oauthbtns">
       <button type="button" class="btn kakao" id="kakaoLoginBtn">
@@ -2371,7 +2468,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       </label>
       <button type="submit" class="btn pri" id="authSubmitBtn">로그인</button>
     </form>
-    <button type="button" class="linkbtn" id="authOfflineBtn" style="align-self:center">이 기기에서만 로컬로 체험하기</button>
+    <button type="button" class="linkbtn" id="authOfflineBtn" style="align-self:center">로그인 없이 먼저 써보기</button>
   </div>
 </div>
 
@@ -3023,7 +3120,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
   }
 
   /* ===== Supabase 부부 실시간 동기화 & 로그인 ===== */
-  // GitHub Pages 배포 시 아래 두 값을 본인 Supabase 프로젝트 값으로 채우거나, 앱 내 '☁️ 로컬 모드'에서 입력할 수 있어요.
+  // GitHub Pages 배포 시 아래 두 값을 본인 Supabase 프로젝트 값으로 채우거나, 앱 내 '☁️ 이 기기 저장'에서 입력할 수 있어요.
   const DEFAULT_SB_URL = 'https://wzrigvepegsfnajnqave.supabase.co';
   const DEFAULT_SB_ANON_KEY = 'sb_publishable_bOijY6xfykU0mhJ7ahQcyQ_zbrWl4S2';
   const SB_CFG_KEY = 'kid_routine_sb_cfg_v1';
@@ -3476,7 +3573,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
   async function initSupabase() {
     const cfg = loadSbCfg();
     if (!cfg.url || !cfg.key || !window.supabase) {
-      updateSyncPill('☁️ 로컬 모드', false);
+      updateSyncPill('☁️ 이 기기 저장', false);
       return;
     }
     try {
@@ -3725,7 +3822,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     document.getElementById('feedHint').textContent = cfg.hint || '아이 컨디션에 맞춰 수유·이유식 방식을 자유롭게 바꿔보세요';
 
     const edBtn = document.getElementById('editFeedBtn');
-    edBtn.textContent = feedEditMode ? '완료' : '방식 고치기';
+    edBtn.textContent = feedEditMode ? '완료' : '수유 설정';
     edBtn.className = feedEditMode ? 'btn sm pri' : 'btn sm';
     const edBox = document.getElementById('feedEditor');
     edBox.hidden = !feedEditMode;
@@ -3969,7 +4066,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
 
     const listEl = document.getElementById('list');
     if (!rows.length) {
-      listEl.innerHTML = `<li style="padding:26px 16px;text-align:center;color:var(--muted);font-size:14px">등록된 활동이 없어요. 아래 "루틴 고치기"에서 추가해 보세요.</li>`;
+      listEl.innerHTML = `<li style="padding:26px 16px;text-align:center;color:var(--muted);font-size:14px">등록된 활동이 없어요. 아래 "루틴 편집"에서 추가해 보세요.</li>`;
     } else {
       listEl.innerHTML = rows.map((r, idx) => {
         const def = getItemDef(r.id);
@@ -4062,7 +4159,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       }).join('');
     }
 
-    document.getElementById('editBtn').textContent = editMode ? '편집 끝내기' : '루틴 고치기';
+    document.getElementById('editBtn').textContent = editMode ? '편집 끝내기' : '루틴 편집';
     document.getElementById('editBtn').className = editMode ? 'btn sm pri' : 'btn sm';
     document.getElementById('editHint').textContent = editMode
       ? '순서·시간을 바꾸거나 아래에서 활동을 추가해 보세요'
@@ -4308,11 +4405,11 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     if (latest) {
       const mins = Math.max(0, Math.floor((nowMs - latest.ts) / 60000));
       const isMilk = latest.kind === 'milk';
-      feedCard.className = isMilk ? 'sincecard milk' : 'sincecard solid';
+      feedCard.className = isMilk ? 'sincecard milk hero-mcard' : 'sincecard solid hero-mcard';
       mValEl.textContent = fmtElapsedKo(mins);
       mSubEl.textContent = `${isMilk ? '🍼' : '🥣'} ${latest.label} · ${latest.tStr} (${latest.amt}${isMilk ? 'ml' : 'g'})`;
     } else {
-      feedCard.className = 'sincecard milk';
+      feedCard.className = 'sincecard milk hero-mcard';
       mValEl.textContent = '기록 없음';
       mSubEl.textContent = '-';
     }
@@ -4457,7 +4554,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       subscribeCloud();
       showToast('가족 방에 합류했어요!');
     } catch (err) {
-      showToast('합류 중 오류가 발생했어요.');
+      showToast('가족 방에 연결하지 못했어요. 초대 코드를 확인하고 다시 눌러주세요.');
     }
   });
 
@@ -5082,7 +5179,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
         if (error) throw error;
         if (data.session && data.user) {
           await enterFamilySession(data.user);
-          showToast('가입 완료! 이제 초대 코드로 가족과 공유할 수 있어요');
+          showToast('가입했어요. 이제 초대 코드로 가족과 함께 쓸 수 있어요');
         } else {
           errEl.textContent = '가입 확인 메일을 보냈어요. 메일 인증 후 로그인해 주세요.';
           errEl.hidden = false;
@@ -5091,7 +5188,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
         const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
         if (error) throw error;
         await enterFamilySession(data.user);
-        showToast('로그인 완료! 가족 실시간 동기화가 켜졌어요');
+        showToast('로그인했어요. 가족 실시간 동기화가 켜졌어요');
       }
     } catch (err) {
       errEl.textContent = authMode === 'signup'
@@ -5129,7 +5226,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     if (!activeInviteCode) return;
     const txt = activeInviteCode;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(() => showToast(`초대 코드 ${txt} 복사 완료!`)).catch(() => {
+      navigator.clipboard.writeText(txt).then(() => showToast(`초대 코드 ${txt}를 복사했어요`)).catch(() => {
         fallbackCopy(txt);
       });
     } else {
@@ -5141,7 +5238,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     ta.value = txt;
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand('copy'); showToast(`초대 코드 ${txt} 복사 완료!`); } catch (e) {}
+    try { document.execCommand('copy'); showToast(`초대 코드 ${txt}를 복사했어요`); } catch (e) {}
     document.body.removeChild(ta);
   }
 
@@ -5166,13 +5263,13 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       await refreshMembersText();
       showToast('가족 방에 합류했어요! 이제 실시간으로 함께 기록돼요');
     } catch (err) {
-      showToast('합류 중 오류가 발생했어요. 코드를 다시 확인해 주세요.');
+      showToast('가족 방에 연결하지 못했어요. 초대 코드를 확인하고 다시 눌러주세요.');
     }
   });
 
   document.getElementById('authOfflineBtn').addEventListener('click', () => {
     document.getElementById('authGate').hidden = true;
-    updateSyncPill('☁️ 로컬 모드', false);
+    updateSyncPill('☁️ 이 기기 저장', false);
   });
 
   function openSyncModal() {
@@ -5515,7 +5612,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       setTimeout(() => setMainTab(target, false), 0);
     }
   })();
-  /* ===== 🗺️ 나들이 탭 (동네 행사 + 모두 공유 분좋카 지도) ===== */
+  /* ===== 🗺️ 나들이 탭 (동네 행사 + 모두 공유 아기랑 가기 좋은 카페 지도) ===== */
   const REGION_CENTERS = {
     '화성 동탄': [37.2006, 127.0977],
     '수원 광교': [37.2896, 127.0535],
@@ -5651,7 +5748,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
           title: c.name,
           icon: { content: makePinHtml('cafe', c.name), anchor: new window.naver.maps.Point(0, 0) }
         });
-        const fac = `아기의자 ${facDisp(c.highchair)} · 수유실 ${facDisp(c.nursing_room)} · 기갈대 ${facDisp(c.changing_table)}`;
+        const fac = `아기의자 ${facDisp(c.highchair)} · 수유실 ${facDisp(c.nursing_room)} · 기저귀 교환대 ${facDisp(c.changing_table)}`;
         window.naver.maps.Event.addListener(m, 'click', () => {
           naverInfoWin.setContent(`<div style="padding:10px 12px;font-size:12.5px;line-height:1.5;color:#1B243B;max-width:230px"><b style="color:#B84234">[카페] ${esc(c.name)}</b><br>${fac}${splitCafeNote(c.note).text ? '<br><span style="color:#5A647B">' + esc(splitCafeNote(c.note).text) + '</span>' : ''}</div>`);
           naverInfoWin.open(cafeMapInst, m);
@@ -5965,7 +6062,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     if (sbClient && sbUser) {
       try {
         const { error } = await sbClient.from('community_events').upsert(row);
-        if (error) showToast('행사 공유 DB 테이블 설정 전이라 이 기기에 임시 저장했어요');
+        if (error) showToast('지금은 가족 공유가 꺼져 있어 이 기기에만 저장했어요');
       } catch (e) {}
     }
     const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
@@ -6032,7 +6129,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     if (sbClient && sbUser) {
       try {
         const { error } = await sbClient.from('community_cafes').upsert(row);
-        if (error) showToast('공유 DB 테이블 설정 전이라 이 기기에 임시 저장했어요');
+        if (error) showToast('지금은 가족 공유가 꺼져 있어 이 기기에만 저장했어요');
       } catch (e) {}
     }
     const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
@@ -6071,7 +6168,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
   function renderCafeList() {
     const ul = document.getElementById('cafeList');
     if (!communityCafes.length) {
-      ul.innerHTML = `<li class="cafeitem"><p style="text-align:center">현재 위치 기준 <b>반경 ${cafeRadiusKm}km 이내</b>에 공유된 분좋카가 없어요. 반경을 넓히거나 <b>✨ AI 분좋카 찾기</b>를 눌러보세요!</p></li>`;
+      ul.innerHTML = `<li class="cafeitem"><p style="text-align:center">현재 위치 기준 <b>반경 ${cafeRadiusKm}km 이내</b>에 공유된 아기랑 가기 좋은 카페가 없어요. 반경을 넓히거나 <b>✨ AI 아기랑 가기 좋은 카페 찾기</b>를 눌러보세요!</p></li>`;
       return;
     }
     ul.innerHTML = communityCafes.map(c => {
@@ -6093,7 +6190,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
           <div class="facrow">
             <button type="button" class="facbtn ${facClass(c.highchair)}" data-faccafe="${c.id}|highchair">🪑 아기의자 ${facDisp(c.highchair)}</button>
             <button type="button" class="facbtn ${facClass(c.nursing_room)}" data-faccafe="${c.id}|nursing_room">🤱 수유실 ${facDisp(c.nursing_room)}</button>
-            <button type="button" class="facbtn ${facClass(c.changing_table)}" data-faccafe="${c.id}|changing_table">🧷 기갈대 ${facDisp(c.changing_table)}</button>
+            <button type="button" class="facbtn ${facClass(c.changing_table)}" data-faccafe="${c.id}|changing_table">🧷 기저귀 교환대 ${facDisp(c.changing_table)}</button>
           </div>
           <div class="cafefoot">
             <span>최근 확인: ${esc(c.updated_by_masked || 'AI 추정')}${upd ? ' · ' + upd : ''}</span>
@@ -6291,7 +6388,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
   document.getElementById('searchEventsBtn').addEventListener('click', async () => {
     const key = getUserGeminiKey();
     if (!key) {
-      showToast('먼저 무료 Gemini API 키를 설정해 주세요!');
+      showToast('말로 기록을 쓰려면 무료 Gemini AI 키 연결이 필요해요');
       document.getElementById('openAiKeyBtn').click();
       return;
     }
@@ -6375,7 +6472,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
   document.getElementById('searchCafesBtn').addEventListener('click', async () => {
     const key = getUserGeminiKey();
     if (!key) {
-      showToast('먼저 무료 Gemini API 키를 설정해 주세요!');
+      showToast('말로 기록을 쓰려면 무료 Gemini AI 키 연결이 필요해요');
       document.getElementById('openAiKeyBtn').click();
       return;
     }
@@ -6383,14 +6480,14 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     btn.disabled = true; btn.textContent = '조사 중…';
     try {
       const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
-      const prompt = `기준 위치 "${activeRegion}"(위도 ${cLat.toFixed(4)}, 경도 ${cLng.toFixed(4)})에서 **반경 ${cafeRadiusKm}km 이내**의 아기 동반 가능한 분위기 좋은 카페(분좋카) 6곳을 웹 검색으로 찾아 아래 JSON으로만 답하세요.
-중요: address에는 층수·호수·건물명·괄호 설명을 빼고 **순수한 공식 도로명 주소**만 적으세요 (예: "경기도 화성시 동탄대로5길 15"). 행정동 이름에 얽매이지 말고 실제 거리가 ${cafeRadiusKm}km 이내인 인근 인기 분좋카를 모두 포함하세요. 아기의자(highchair), 수유실(nursing_room), 기저귀갈이대(changing_table)는 후기 확인 시 "O", 없음 확인 시 "X", 불확실 시 "?"로 표기하세요.
+      const prompt = `기준 위치 "${activeRegion}"(위도 ${cLat.toFixed(4)}, 경도 ${cLng.toFixed(4)})에서 **반경 ${cafeRadiusKm}km 이내**의 아기 동반 가능한 분위기 좋은 카페(아기랑 가기 좋은 카페) 6곳을 웹 검색으로 찾아 아래 JSON으로만 답하세요.
+중요: address에는 층수·호수·건물명·괄호 설명을 빼고 **순수한 공식 도로명 주소**만 적으세요 (예: "경기도 화성시 동탄대로5길 15"). 행정동 이름에 얽매이지 말고 실제 거리가 ${cafeRadiusKm}km 이내인 인근 인기 아기랑 가기 좋은 카페를 모두 포함하세요. 아기의자(highchair), 수유실(nursing_room), 기저귀갈이대(changing_table)는 후기 확인 시 "O", 없음 확인 시 "X", 불확실 시 "?"로 표기하세요.
 관련된 유튜브 쇼츠(youtube.com/shorts/...)나 유튜브 영상(youtube.com/watch?v=...)이 웹 검색에서 실제로 확인되면 youtube_url에 넣고, 없으면 빈 문자열("")로 두세요.
 {"cafes":[{"name":"카페명","address":"경기도 화성시 도로명 번지","highchair":"O|X|?","nursing_room":"O|X|?","changing_table":"O|X|?","note":"아기 동반 포인트 한 줄","youtube_url":"실제 유튜브 영상/쇼츠 URL 또는 빈 문자열"}]}`;
       const data = await callUserGeminiSearch(key, prompt);
       const found = Array.isArray(data.cafes) ? data.cafes : [];
       if (!found.length) {
-        showToast('검색된 분좋카가 없어요. 동네 이름을 바꿔 시도해 보세요');
+        showToast('검색된 아기랑 가기 좋은 카페가 없어요. 동네 이름을 바꿔 시도해 보세요');
       } else {
         let addedCount = 0;
         let skippedCount = 0;
@@ -6426,7 +6523,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
           addedCount++;
         }
         if (addedCount > 0) {
-          showToast(`정확한 위치가 확인된 분좋카 ${addedCount}곳을 지도에 반영했어요!${skippedCount ? ` (주소 미확인 ${skippedCount}곳 제외)` : ''}`);
+          showToast(`정확한 위치가 확인된 아기랑 가기 좋은 카페 ${addedCount}곳을 지도에 반영했어요!${skippedCount ? ` (주소 미확인 ${skippedCount}곳 제외)` : ''}`);
         } else {
           showToast('주소 확인이 안 되거나 반경 밖인 카페만 검색됐어요. 반경을 넓혀 다시 시도해 보세요');
         }
@@ -6434,7 +6531,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     } catch (err) {
       showToast('검색 실패: ' + (err && err.message ? err.message.slice(0, 60) : 'AI 키 확인'));
     } finally {
-      btn.disabled = false; btn.textContent = '✨ AI 분좋카 찾기';
+      btn.disabled = false; btn.textContent = '✨ AI 아기랑 가기 좋은 카페 찾기';
     }
   });
 
@@ -6801,7 +6898,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       const evBtn = document.getElementById('searchEventsBtn');
       const k = (typeof getUserGeminiKey === 'function' ? getUserGeminiKey() : '') || (localStorage.getItem('kid_routine_user_gemini_key_v1') || '').trim();
       if (!k) {
-        if (typeof showToast === 'function') showToast('먼저 무료 Gemini API 키를 설정해 주세요!');
+        if (typeof showToast === 'function') showToast('말로 기록을 쓰려면 무료 Gemini AI 키 연결이 필요해요');
         document.getElementById('openAiKeyBtn')?.click();
         return;
       }
@@ -6914,7 +7011,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
         const txt = li.textContent || '';
         const ok = (activeAmf === 'chair' && /아기의자\s*(O|있음|✓)/.test(txt))
                 || (activeAmf === 'nurse' && /수유실\s*(O|있음|✓)/.test(txt))
-                || (activeAmf === 'diaper' && /기갈대\s*(O|있음|✓)/.test(txt));
+                || (activeAmf === 'diaper' && /기저귀 교환대\s*(O|있음|✓)/.test(txt));
         li.style.display = ok ? '' : 'none';
       });
     };
