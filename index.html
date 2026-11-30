@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F1F5F3">
-<title>우리 아기의 오늘 루틴</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍼</text></svg>">
+<meta name="theme-color" content="#F6F7FB">
+<title>하루아기 — 오늘의 육아 기록</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2218%22 fill=%22%231B243B%22/><path d=%22M38 18a15 15 0 1 0 10 26 12 12 0 1 1-10-26z%22 fill=%22%23F6F7FB%22/><circle cx=%2244%22 cy=%2222%22 r=%225%22 fill=%22%23D95D4E%22/></svg>">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=x9ekuwx2u6&submodules=geocoder"></script>
 <link rel="preload" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.woff2" as="font" type="font/woff2" crossorigin>
@@ -826,6 +826,270 @@ details.set[open] summary::after{content:"－"}
   }
 }
 
+
+/* =====================================================================
+   하루아기 (HaruAgi) — B안 전면 리디자인 (Midnight Navy + Soft Coral)
+   ===================================================================== */
+:root{
+  --bg:#F6F7FB;
+  --card:#FFFFFF;
+  --ink:#1B243B;
+  --muted:#5A647B;
+  --line:#E2E6F0;
+  --soft:#EDF0F7;
+  --warm:#FDF5F3;
+  --warm-line:#F4DDD7;
+  --navy:#1B243B;
+  --navy-soft:#E9EDF7;
+  --brand:#D95D4E;
+  --brand-ink:#B84234;
+  --brand-soft:#FDECE9;
+  --morning:#D95D4E;
+  --morning-soft:#FDECE9;
+  --morning-on:#FFFFFF;
+  --morning-ink:#B84234;
+  --evening:#4355B9;
+  --evening-soft:#E9ECFB;
+  --evening-on:#FFFFFF;
+  --stamp:#D95D4E;
+  --d-self:#0F766E;
+  --d-self-ink:#0C5E58;
+  --d-cog:#3B5BDB;
+  --d-lang:#C2541A;
+  --d-fine:#BE3475;
+  --d-gross:#2F7D32;
+  --d-emo:#6D42C7;
+  --r-sm:8px;
+  --r-md:14px;
+  --r-lg:20px;
+  --r-pill:9999px;
+  --shadow:0 4px 18px rgba(27,36,59,.055);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1524;
+    --card:#172036;
+    --ink:#EEF2FA;
+    --muted:#9AA6C0;
+    --line:#273352;
+    --soft:#202B46;
+    --warm:#241D26;
+    --warm-line:#3D2B38;
+    --navy:#EEF2FA;
+    --navy-soft:#222E4D;
+    --brand:#F07B6D;
+    --brand-ink:#FF9A8E;
+    --brand-soft:#35222A;
+    --morning:#F07B6D;
+    --morning-soft:#35222A;
+    --morning-on:#1B1014;
+    --morning-ink:#FF9A8E;
+    --evening:#8A9AF5;
+    --evening-soft:#222A4D;
+    --evening-on:#11172E;
+    --stamp:#F07B6D;
+    --d-self:#4FD1C5;
+    --d-self-ink:#5EEAD4;
+    --shadow:0 6px 22px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1524;
+  --card:#172036;
+  --ink:#EEF2FA;
+  --muted:#9AA6C0;
+  --line:#273352;
+  --soft:#202B46;
+  --warm:#241D26;
+  --warm-line:#3D2B38;
+  --navy:#EEF2FA;
+  --navy-soft:#222E4D;
+  --brand:#F07B6D;
+  --brand-ink:#FF9A8E;
+  --brand-soft:#35222A;
+  --morning:#F07B6D;
+  --morning-soft:#35222A;
+  --morning-on:#1B1014;
+  --morning-ink:#FF9A8E;
+  --evening:#8A9AF5;
+  --evening-soft:#222A4D;
+  --evening-on:#11172E;
+  --stamp:#F07B6D;
+  --d-self:#4FD1C5;
+  --d-self-ink:#5EEAD4;
+  --shadow:0 6px 22px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+
+/* Browser surfaces themed to palette */
+::selection{ background:color-mix(in srgb, var(--brand) 22%, transparent); color:var(--ink); }
+input, textarea{ caret-color:var(--brand); }
+body{ background:var(--bg); color:var(--ink); }
+
+/* Header Redesign — Compact Brand Lockup + Clean Utility Row */
+.top{ gap:10px; padding-top:4px; }
+.haru-brand{
+  display:flex; align-items:center; gap:12px; margin:2px 0 4px;
+  font-size:inherit; letter-spacing:-.025em;
+}
+.brand-mark{
+  width:40px; height:40px; flex:none; display:inline-flex;
+  border-radius:12px; box-shadow:0 4px 12px rgba(27,36,59,.14);
+}
+.brand-mark svg{ width:40px; height:40px; display:block; }
+.brand-copy{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+.brand-name{
+  font-size:21px; font-weight:900; line-height:1.15; color:var(--ink); letter-spacing:-.03em;
+}
+.brand-sub{
+  font-size:12.5px; font-weight:600; color:var(--muted); line-height:1.3;
+}
+.brand-sub em{ font-style:normal; font-weight:800; color:var(--brand-ink); }
+
+.agepill{
+  background:color-mix(in srgb, var(--d-self) 10%, var(--card));
+  border:1px solid color-mix(in srgb, var(--d-self) 24%, transparent);
+  color:var(--d-self-ink); font-weight:700; border-radius:var(--r-pill);
+}
+.syncpill, .iconbtn, .dnav{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r-md);
+  color:var(--ink); box-shadow:0 1px 3px rgba(27,36,59,.04);
+}
+.kidpill[aria-pressed="true"]{
+  background:var(--navy); border-color:var(--navy); color:var(--card);
+}
+:root[data-theme="dark"] .kidpill[aria-pressed="true"]{ color:#0F1524; }
+
+/* Since Bar — Elevated Dual Summary Strip */
+.sincebar{ gap:10px; }
+.sincecard{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r-lg);
+  padding:13px 14px; box-shadow:var(--shadow); position:relative; overflow:hidden;
+}
+.sincecard.milk{
+  background:linear-gradient(180deg, color-mix(in srgb, var(--brand) 6%, var(--card)) 0%, var(--card) 100%);
+  border-color:color-mix(in srgb, var(--brand) 22%, var(--line));
+}
+.sincecard.sleep{
+  background:linear-gradient(180deg, color-mix(in srgb, var(--evening) 6%, var(--card)) 0%, var(--card) 100%);
+  border-color:color-mix(in srgb, var(--evening) 22%, var(--line));
+}
+.sincecard .slbl{ font-size:11.5px; font-weight:700; color:var(--muted); }
+.sincecard .sval{ font-size:17px; font-weight:800; letter-spacing:-.02em; }
+.sincecard.milk .sval{ color:var(--morning-ink); }
+.sincecard.sleep .sval{ color:var(--evening); }
+
+/* AI Quick-Log Bar */
+.aibar{
+  background:var(--card); border:1px solid color-mix(in srgb, var(--brand) 24%, var(--line));
+  border-radius:var(--r-lg); padding:12px 14px; box-shadow:var(--shadow);
+}
+.aibar .btn.pri, .btn.pri{
+  background:var(--navy); border-color:var(--navy); color:#FFFFFF;
+  border-radius:var(--r-md); font-weight:700;
+}
+:root[data-theme="dark"] .aibar .btn.pri, :root[data-theme="dark"] .btn.pri{
+  background:var(--brand); border-color:var(--brand); color:#1B1014;
+}
+.aibar .btn.pri:hover, .btn.pri:hover{ opacity:.92; }
+
+/* De-nest Feed Card (Eliminate 3-layer card-in-card clutter!) */
+.feedcard, .sleepcard, .card, .panel{
+  background:var(--card); border:1px solid var(--line);
+  border-radius:var(--r-lg); box-shadow:var(--shadow);
+}
+.fbox{
+  background:transparent !important; border:none !important;
+  padding:0 !important; box-shadow:none !important; border-radius:0 !important;
+}
+.fslots{ display:flex; flex-direction:column; gap:0 !important; border-top:1px solid var(--line); margin-top:10px; }
+.fslot{
+  background:transparent !important; border:none !important; border-radius:0 !important;
+  border-bottom:1px solid var(--line) !important;
+  padding:11px 2px !important; box-shadow:none !important;
+}
+.fslot:last-child{ border-bottom:none !important; }
+.fstep button{
+  background:var(--soft); border:1px solid var(--line); color:var(--ink);
+  border-radius:var(--r-sm); transition:background .15s, border-color .15s;
+}
+.fstep button:hover{ border-color:var(--brand); color:var(--brand-ink); }
+.fslot .fquick{
+  background:var(--brand-soft); border:1px solid color-mix(in srgb, var(--brand) 26%, transparent);
+  color:var(--brand-ink); border-radius:var(--r-sm); font-weight:800; min-height:32px;
+}
+.carechip{
+  background:var(--soft); border:1px solid transparent; color:var(--muted);
+  border-radius:var(--r-pill); padding:7px 12px; min-height:36px;
+}
+.carechip[aria-pressed="true"]{
+  background:var(--brand-soft); border-color:var(--brand); color:var(--brand-ink);
+}
+
+/* Bottom Navigation — Crisp SVG Icons + Coral Active Pill */
+.bnav{
+  background:color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+}
+.bnav-in button{
+  border-radius:var(--r-md); color:var(--muted); gap:3px;
+  transition:color .15s, background .15s;
+}
+.bnav-in button .bi{
+  display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px;
+}
+.bnav-in button .bi svg{ width:21px; height:21px; }
+.bnav-in button[aria-selected="true"]{
+  background:var(--brand-soft); color:var(--brand-ink); font-weight:800;
+}
+@media (min-width:900px){
+  .bnav{
+    width:min(560px, calc(100% - 32px));
+    border-radius:22px; bottom:18px;
+    border:1px solid var(--line);
+    box-shadow:0 10px 30px rgba(27,36,59,.12);
+  }
+}
+
+/* Auth Modal — Brand Lockup + Segmented Control (No Competing Black Buttons) */
+.authcard{
+  border-radius:24px; border:1px solid var(--line);
+  box-shadow:0 20px 50px rgba(27,36,59,.14); padding:26px 24px;
+}
+.auth-logo{ display:flex; align-items:center; gap:12px; margin-bottom:2px; }
+.auth-logo h2{ margin:0; font-size:22px; font-weight:900; letter-spacing:-.03em; color:var(--ink); }
+.auth-tagline{ font-size:12px; font-weight:600; color:var(--muted); }
+.auth-seg{
+  display:grid; grid-template-columns:1fr 1fr; gap:4px;
+  background:var(--soft); padding:4px; border-radius:var(--r-md);
+}
+.auth-seg .btn{
+  background:transparent; border:none; color:var(--muted);
+  box-shadow:none; min-height:36px; border-radius:10px;
+}
+.auth-seg .btn.pri{
+  background:var(--card) !important; color:var(--ink) !important;
+  box-shadow:0 1px 4px rgba(27,36,59,.10);
+}
+#authSubmitBtn{
+  background:var(--brand) !important; border-color:var(--brand) !important;
+  color:#FFFFFF !important; min-height:46px; font-size:15px;
+}
+
+/* Routine Tabs & Stamp Polish */
+.sectab[aria-selected="true"]{
+  background:var(--navy); border-color:var(--navy); color:#FFFFFF;
+}
+.chip[aria-pressed="true"]{
+  background:var(--navy); border-color:var(--navy); color:#FFFFFF;
+}
+:root[data-theme="dark"] .sectab[aria-selected="true"],
+:root[data-theme="dark"] .chip[aria-pressed="true"]{
+  background:var(--brand); border-color:var(--brand); color:#1B1014;
+}
+
 </style>
 </head>
 <body>
@@ -848,17 +1112,18 @@ details.set[open] summary::after{content:"－"}
     </div>
 
     <div class="kidbar" id="kidBar" role="group" aria-label="아이 선택"></div>
-    <h1 class="ttl">
-      <svg viewBox="0 0 200 200" aria-hidden="true">
-        <path d="M41.74 78.8 A62 62 0 0 1 156.19 73.8" fill="none" stroke="var(--morning)" stroke-width="20" stroke-linecap="round"></path>
-        <path d="M139.9 81.4 L172.5 66.2 L167 97 Z" fill="var(--morning)" stroke="var(--morning)" stroke-width="7" stroke-linejoin="round"></path>
-        <g transform="rotate(180 100 100)">
-          <path d="M41.74 78.8 A62 62 0 0 1 156.19 73.8" fill="none" stroke="var(--evening)" stroke-width="20" stroke-linecap="round"></path>
-          <path d="M139.9 81.4 L172.5 66.2 L167 97 Z" fill="var(--evening)" stroke="var(--evening)" stroke-width="7" stroke-linejoin="round"></path>
-        </g>
-        <path d="M80 102 L95 117 L122 87" fill="none" stroke="var(--ink)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"></path>
-      </svg>
-      <span><em id="kidName">우리 아기</em>의 오늘 루틴</span>
+    <h1 class="ttl haru-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="12" fill="var(--navy)"/>
+          <path d="M23.5 11.5a9.5 9.5 0 1 0 6.5 16.5 7.5 7.5 0 1 1-6.5-16.5Z" fill="#F6F7FB"/>
+          <circle cx="27.5" cy="14" r="3.2" fill="var(--brand)"/>
+        </svg>
+      </span>
+      <span class="brand-copy">
+        <span class="brand-name">하루아기</span>
+        <span class="brand-sub"><em id="kidName">우리 아기</em>의 하루 기록</span>
+      </span>
     </h1>
 
   </header>
@@ -896,7 +1161,7 @@ details.set[open] summary::after{content:"－"}
   <!-- 이한이 맞춤: 수유량 · 이유식 · 침독 케어 유연 트래커 -->
   <section class="feedcard" id="feedCard" aria-labelledby="feedH">
     <div class="feedhead">
-      <h2 id="feedH">🍼 오늘 수유 · 이유식 기록</h2>
+      <h2 id="feedH">오늘 수유 · 이유식</h2>
       <div style="display:flex;align-items:center;gap:6px">
         <span class="goalbadge" id="milkBadge">분유 0 / 600ml</span>
         <button type="button" class="btn sm" id="editFeedBtn">방식 고치기</button>
@@ -967,7 +1232,7 @@ details.set[open] summary::after{content:"－"}
   <!-- 😴 낮잠 · 밤잠 패턴 기록 -->
   <section class="sleepcard" id="sleepCard" aria-labelledby="sleepH">
     <div class="sleephead">
-      <h2 id="sleepH">😴 오늘 낮잠 · 밤잠 기록</h2>
+      <h2 id="sleepH">오늘 낮잠 · 밤잠</h2>
       <span class="goalbadge" id="sleepSummaryBadge">낮잠 0분</span>
     </div>
     <ul class="sleeplist" id="sleepList"></ul>
@@ -1069,7 +1334,7 @@ details.set[open] summary::after{content:"－"}
   <div class="tabpane" id="pane-outing" data-pane="outing" hidden>
     <section class="cardsec" aria-labelledby="regH">
       <div class="regbar">
-        <h2 id="regH">📍 우리 동네 나들이 · 행사</h2>
+        <h2 id="regH">우리 동네 나들이 · 행사</h2>
         <form class="regform" id="regionForm">
           <input class="field" id="regionIn" placeholder="동네·주소 입력 (예: 화성 동탄, 동탄역)" maxlength="40" value="화성 동탄">
           <button type="button" class="btn sm" id="useMyLocBtn" title="현재 GPS 위치로 동네 설정">📍 내 위치</button>
@@ -1201,7 +1466,7 @@ details.set[open] summary::after{content:"－"}
 
   <section class="cardsec" aria-labelledby="msH">
     <div>
-      <h2 id="msH">🗓️ 다가오는 성장 · 준비 일정</h2>
+      <h2 id="msH">다가오는 성장 · 준비 일정</h2>
       <p class="sub">검진 · 어린이집 입소 · 첫돌 일정을 D-Day로 챙겨요</p>
     </div>
     <ul class="mlist" id="milestoneList"></ul>
@@ -1215,7 +1480,7 @@ details.set[open] summary::after{content:"－"}
 
   <!-- FAQ -->
   <section class="cardsec" aria-labelledby="faqT">
-    <h2 id="faqT">📌 아기 루틴 활용 팁</h2>
+    <h2 id="faqT">하루아기 활용 가이드</h2>
     <details class="faqi">
       <summary>Q. 7~8개월 단계에서 9~10개월·어린이집 단계로 언제 바꾸나요?</summary>
       <div class="faqa"><p>2027년 1월(생후 9개월) 후기 이유식 3끼를 시작할 때 <b>9~10개월</b> 칩을, 2027년 3월 2일 어린이집 등원을 시작할 때 <b>11~12개월</b> 칩을 누르시면 시간표와 탭 이름(등원 전/하원 후)이 자동으로 전환돼요.</p></div>
@@ -1240,18 +1505,33 @@ details.set[open] summary::after{content:"－"}
 <!-- 하단 고정 4탭 네비게이션 -->
 <nav class="bnav" id="bottomNav" aria-label="메인 메뉴">
   <div class="bnav-in" role="tablist">
-    <button type="button" role="tab" data-nav="log" aria-selected="true"><span class="bi" aria-hidden="true">🍼</span><span>기록</span></button>
-    <button type="button" role="tab" data-nav="routine" aria-selected="false"><span class="bi" aria-hidden="true">✅</span><span>루틴</span></button>
-    <button type="button" role="tab" data-nav="outing" aria-selected="false"><span class="bi" aria-hidden="true">🗺️</span><span>나들이</span></button>
-    <button type="button" role="tab" data-nav="stats" aria-selected="false"><span class="bi" aria-hidden="true">📊</span><span>통계</span></button>
-    <button type="button" role="tab" data-nav="more" aria-selected="false"><span class="bi" aria-hidden="true">⚙️</span><span>더보기</span></button>
+    <button type="button" role="tab" data-nav="log" aria-selected="true">
+      <span class="bi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v3l-3 3.5a2 2 0 0 0-.5 1.3V19a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-8.2a2 2 0 0 0-.5-1.3L14 6V3"/><path d="M7 13h10"/></svg></span>
+      <span>기록</span>
+    </button>
+    <button type="button" role="tab" data-nav="routine" aria-selected="false">
+      <span class="bi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="m9 13 2 2 4-4"/></svg></span>
+      <span>루틴</span>
+    </button>
+    <button type="button" role="tab" data-nav="outing" aria-selected="false">
+      <span class="bi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg></span>
+      <span>나들이</span>
+    </button>
+    <button type="button" role="tab" data-nav="stats" aria-selected="false">
+      <span class="bi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><rect x="6" y="11" width="3" height="8" rx="1"/><rect x="11" y="7" width="3" height="12" rx="1"/><rect x="16" y="4" width="3" height="15" rx="1"/></svg></span>
+      <span>통계</span>
+    </button>
+    <button type="button" role="tab" data-nav="more" aria-selected="false">
+      <span class="bi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></span>
+      <span>더보기</span>
+    </button>
   </div>
 </nav>
 
 <!-- 첫 로그인 아기 프로필 설정 화면 (신규 가족 전용) -->
 <div class="authgate" id="onboardGate" hidden>
   <div class="authcard">
-    <h2>👶 반가워요! 우리 아기 등록</h2>
+    <h2>반가워요! 하루아기 등록</h2>
     <p class="sub" style="margin:0">아기 이름과 출생일을 입력하면 월령에 딱 맞는 루틴표와 수유·이유식 트래커가 자동으로 세팅돼요.</p>
     <form id="onboardForm" style="display:flex;flex-direction:column;gap:10px">
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)">
@@ -1262,7 +1542,7 @@ details.set[open] summary::after{content:"－"}
         출생일
         <input class="field" type="date" id="obBirthIn" required>
       </label>
-      <button type="submit" class="btn pri">우리 아기 루틴 시작하기</button>
+      <button type="submit" class="btn pri">하루아기 시작하기</button>
     </form>
     <div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px">
       <span style="font-size:12px;font-weight:700;color:var(--muted)">배우자에게 초대 코드를 받으셨나요?</span>
@@ -1426,7 +1706,7 @@ details.set[open] summary::after{content:"－"}
 <!-- 베이비타임 방식 가족 로그인 · 회원가입 · 초대코드 합류 화면 -->
 <div class="authgate" id="authGate" hidden>
   <div class="authcard">
-    <h2>🔒 우리 아기 루틴 로그인</h2>
+    <div class="auth-logo"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="12" fill="var(--navy)"/><path d="M23.5 11.5a9.5 9.5 0 1 0 6.5 16.5 7.5 7.5 0 1 1-6.5-16.5Z" fill="#F6F7FB"/><circle cx="27.5" cy="14" r="3.2" fill="var(--brand)"/></svg></span><div><h2>하루아기</h2><span class="auth-tagline">HaruAgi · 가족 육아 기록</span></div></div>
     <p class="sub" style="margin:0">카카오·구글로 3초 만에 로그인하고 <b>초대 코드</b>로 아내·남편과 실시간 공유해요.</p>
     <div id="inviteBanner" hidden style="background:color-mix(in srgb,var(--d-self) 12%,var(--card));border:1px solid color-mix(in srgb,var(--d-self) 35%,transparent);color:var(--d-self);border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700">💌 가족 초대 링크로 접속했어요! 로그인하면 자동으로 연결돼요.</div>
     <div class="oauthbtns">
@@ -1440,7 +1720,7 @@ details.set[open] summary::after{content:"－"}
       </button>
     </div>
     <div class="authdiv">또는 이메일로 로그인</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+    <div class="auth-seg">
       <button type="button" class="btn sm pri" id="modeLoginBtn">로그인</button>
       <button type="button" class="btn sm" id="modeSignupBtn">회원가입</button>
     </div>
@@ -3252,7 +3532,7 @@ details.set[open] summary::after{content:"－"}
 
     const hintEl = document.getElementById('hint');
     if (totalDom === 0) {
-      hintEl.textContent = '오늘 아기 루틴에 첫 도장을 찍으면 이번 주 6개 발달 영역 균형이 자동으로 채워져요!';
+      hintEl.textContent = '오늘 하루아기에 첫 도장을 찍으면 이번 주 6개 발달 영역 균형이 자동으로 채워져요!';
     } else {
       const sorted = Object.entries(domCounts).sort((a, b) => b[1] - a[1]);
       const top = DOM[sorted[0][0]].n;
@@ -4190,10 +4470,10 @@ details.set[open] summary::after{content:"－"}
   document.getElementById('shareInviteLinkBtn').addEventListener('click', async () => {
     if (!activeInviteCode) return;
     const inviteUrl = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(activeInviteCode)}`;
-    const shareText = `우리 아기 오늘 루틴에 함께 참여해요! 링크를 눌러 로그인하면 자동으로 연결돼요.`;
+    const shareText = `하루아기에서 우리 아기 기록을 함께 나눠요! 링크를 눌러 로그인하면 자동으로 연결돼요.`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: '우리 아기의 오늘 루틴 초대', text: shareText, url: inviteUrl });
+        await navigator.share({ title: '하루아기 가족 초대', text: shareText, url: inviteUrl });
         return;
       } catch (e) {
         if (e && e.name === 'AbortError') return;
