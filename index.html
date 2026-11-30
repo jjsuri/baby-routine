@@ -1696,6 +1696,39 @@ body[data-tab="more"] .ai-fab{
   .app{ max-width:1120px !important; }
   .log-grid{ align-items:start; }
 }
+
+/* === AI Analysis Loading Spinner & Skeleton Animation === */
+#aiSendBtn{ display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:82px; }
+#aiSendBtn.is-loading{ opacity:.88; cursor:wait; }
+.ai-spin{
+  width:14px; height:14px; border-radius:50%;
+  border:2px solid rgba(255,255,255,.35); border-top-color:#FFFFFF;
+  animation:haruSpin .75s linear infinite; flex:none;
+}
+.ai-loading{
+  margin-top:10px; padding:12px 14px; border-radius:14px;
+  background:var(--soft); border:1px solid var(--line);
+  display:flex; flex-direction:column; gap:10px;
+}
+.ai-loading-head{
+  display:flex; align-items:center; gap:8px;
+  font-size:13px; font-weight:700; color:var(--ink);
+}
+.ai-loading-dot{
+  width:9px; height:9px; border-radius:50%; background:#B84234; flex:none;
+  animation:haruPulse 1.2s ease-out infinite;
+}
+.ai-skel-list{ display:flex; flex-direction:column; gap:7px; }
+.ai-skel-row{
+  height:34px; border-radius:10px;
+  background:linear-gradient(90deg, var(--card) 25%, var(--line) 50%, var(--card) 75%);
+  background-size:200% 100%; animation:haruShimmer 1.2s ease-in-out infinite;
+}
+.ai-skel-row.short{ width:76%; }
+.ai-skel-row.mid{ width:88%; }
+@media (prefers-reduced-motion:reduce){
+  .ai-spin, .ai-loading-dot, .ai-skel-row{ animation:none !important; }
+}
 </style>
 </head>
 <body>
@@ -2219,6 +2252,19 @@ body[data-tab="more"] .ai-fab{
     </button>
     <button type="submit" class="btn pri sm" id="aiSendBtn">분석하기</button>
   </form>
+
+  <!-- AI 분석 중 로딩 인디케이터 & 스켈레톤 -->
+  <div class="ai-loading" id="aiLoadingBox" hidden role="status" aria-live="polite">
+    <div class="ai-loading-head">
+      <span class="ai-loading-dot" aria-hidden="true"></span>
+      <span id="aiLoadingMsg">기록 내용을 정리하고 있어요…</span>
+    </div>
+    <div class="ai-skel-list" aria-hidden="true">
+      <div class="ai-skel-row"></div>
+      <div class="ai-skel-row short"></div>
+      <div class="ai-skel-row mid"></div>
+    </div>
+  </div>
 
   <!-- 등록 전 미리보기 확인창 -->
   <div class="ai-preview" id="aiPreviewBox" hidden>
@@ -3173,7 +3219,7 @@ body[data-tab="more"] .ai-fab{
 
   function describeOp(op) {
     const dt = op.date && op.date !== viewDate ? `[${op.date}] ` : '';
-    if (op.op === 'set_feed') return `${dt}${op.slot} → ${op.amount}${op.type === 'solid' ? 'g' : 'ml'}`;
+    if (op.op === 'set_feed') return `${dt}${op.slot}${op.time ? ` (${op.time})` : ''} → ${op.amount}${op.type === 'solid' ? 'g' : 'ml'}`;
     if (op.op === 'toggle_care') {
       const ci = CARE_ITEMS.find(c => c.id === op.id);
       return `${dt}${ci ? ci.label : op.id} ${op.value === false ? '해제' : '체크'}`;
@@ -3209,9 +3255,11 @@ body[data-tab="more"] .ai-fab{
         }
         const amt = Math.max(0, Math.min(400, Number(op.amount) || 0));
         f.vals[target.id] = amt;
-        if (amt > 0) f.times[target.id] = nowHHMM();
+        const tm = String(op.time || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+        const validTime = tm ? `${tm[1].padStart(2, '0')}:${tm[2]}` : '';
+        if (amt > 0) f.times[target.id] = validTime || nowHHMM();
         else delete f.times[target.id];
-        applied.push(`${target.label} ${amt}${target.type === 'solid' ? 'g' : 'ml'}`);
+        applied.push(`${target.label} ${amt}${target.type === 'solid' ? 'g' : 'ml'}${validTime ? ` (${validTime})` : ''}`);
       } else if (op.op === 'toggle_care') {
         const f = getFeed(dk);
         f.care[op.id] = op.value !== false;
@@ -3232,15 +3280,21 @@ body[data-tab="more"] .ai-fab{
           });
         });
       } else if (op.op === 'add_sleep' && op.start) {
+        const normHM = (v) => {
+          const m = String(v || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+          return m ? `${m[1].padStart(2, '0')}:${m[2]}` : String(v || '').trim();
+        };
+        const st = normHM(op.start);
+        const en = op.end ? normHM(op.end) : '';
         const arr = getDaySleeps(dk);
         arr.push({
           id: 'sl_' + Date.now() + '_' + Math.floor(Math.random() * 999),
           kind: op.kind === 'night' ? 'night' : 'nap',
           label: String(op.label || '').trim(),
-          start: op.start,
-          end: op.end || ''
+          start: st,
+          end: en
         });
-        applied.push(`${op.label || (op.kind === 'night' ? '밤잠' : '낮잠')} ${op.start}`);
+        applied.push(`${op.label || (op.kind === 'night' ? '밤잠' : '낮잠')} ${st}${en ? '~' + en : ''}`);
       } else if (op.op === 'add_book' && op.title) {
         if (!kid.books[dk]) kid.books[dk] = [];
         kid.books[dk].push({ id: 'b_' + Date.now() + Math.floor(Math.random() * 99), title: String(op.title).trim(), memo: String(op.memo || '').trim() });
@@ -3303,20 +3357,38 @@ body[data-tab="more"] .ai-fab{
     const t = text.trim();
     const targetDate = /어제/.test(t) ? addDays(todayKey(), -1) : viewDate;
 
-    // 1) 수유/이유식 숫자 패턴 추출
+    // 1) 수유/이유식 숫자 + 선택 시각 패턴 추출 (예: 첫수 06:30 240, 1차 이유식 오전 10시 160g)
+    const parseOptTime = (seg) => {
+      const hm = seg.match(/(\d{1,2}):(\d{2})/);
+      if (hm) return `${hm[1].padStart(2, '0')}:${hm[2]}`;
+      const ko = seg.match(/(오전|아침|오후|저녁|밤)?\s*(\d{1,2})시(?:\s*(\d{1,2})분)?/);
+      if (ko) {
+        let h = Number(ko[2]);
+        if ((ko[1] === '오후' || ko[1] === '저녁' || ko[1] === '밤') && h < 12) h += 12;
+        if ((ko[1] === '오전' || ko[1] === '아침') && h === 12) h = 0;
+        const m = ko[3] ? String(Number(ko[3])).padStart(2, '0') : '00';
+        return `${String(h).padStart(2, '0')}:${m}`;
+      }
+      return '';
+    };
     const feedRules = [
-      { re: /(?:첫수|1차\s*분유|아침\s*분유)\s*(\d{2,3})\s*(?:ml|미리)?/i, slot: '첫수', type: 'milk' },
-      { re: /(?:낮\s*분유|2차\s*분유|오후\s*분유)\s*(\d{2,3})\s*(?:ml|미리)?/i, slot: '낮 분유', type: 'milk' },
-      { re: /(?:막수|3차\s*분유|저녁\s*분유|밤\s*분유)\s*(\d{2,3})\s*(?:ml|미리)?/i, slot: '막수', type: 'milk' },
-      { re: /(?:보충\s*수유|보충\s*분유|보충)\s*(\d{2,3})\s*(?:ml|미리)?/i, slot: '보충수유', type: 'milk' },
-      { re: /(?:1차\s*이유식|오전\s*이유식|아침\s*이유식)\s*(\d{2,3})\s*(?:g|그램|ml)?/i, slot: '1차 이유식', type: 'solid' },
-      { re: /(?:2차\s*이유식|저녁\s*이유식|오후\s*이유식)\s*(\d{2,3})\s*(?:g|그램|ml)?/i, slot: '2차 이유식', type: 'solid' },
-      { re: /(?:3차\s*이유식|점심\s*이유식)\s*(\d{2,3})\s*(?:g|그램|ml)?/i, slot: '점심 이유식', type: 'solid' },
-      { re: /(?:간식)\s*(\d{2,3})\s*(?:g|그램)?/i, slot: '간식', type: 'solid' }
+      { re: /(?:첫수|1차\s*분유|아침\s*분유)([^\n,]{0,20}?\b(\d{2,3})\s*(?:ml|미리)?)/i, slot: '첫수', type: 'milk' },
+      { re: /(?:낮\s*분유|2차\s*분유|오후\s*분유)([^\n,]{0,20}?\b(\d{2,3})\s*(?:ml|미리)?)/i, slot: '낮 분유', type: 'milk' },
+      { re: /(?:막수|3차\s*분유|저녁\s*분유|밤\s*분유)([^\n,]{0,20}?\b(\d{2,3})\s*(?:ml|미리)?)/i, slot: '막수', type: 'milk' },
+      { re: /(?:보충\s*수유|보충\s*분유|보충)([^\n,]{0,20}?\b(\d{2,3})\s*(?:ml|미리)?)/i, slot: '보충수유', type: 'milk' },
+      { re: /(?:1차\s*이유식|오전\s*이유식|아침\s*이유식)([^\n,]{0,20}?\b(\d{2,3})\s*(?:g|그램|ml)?)/i, slot: '1차 이유식', type: 'solid' },
+      { re: /(?:2차\s*이유식|저녁\s*이유식|오후\s*이유식)([^\n,]{0,20}?\b(\d{2,3})\s*(?:g|그램|ml)?)/i, slot: '2차 이유식', type: 'solid' },
+      { re: /(?:3차\s*이유식|점심\s*이유식)([^\n,]{0,20}?\b(\d{2,3})\s*(?:g|그램|ml)?)/i, slot: '점심 이유식', type: 'solid' },
+      { re: /(?:간식)([^\n,]{0,20}?\b(\d{2,3})\s*(?:g|그램)?)/i, slot: '간식', type: 'solid' }
     ];
     feedRules.forEach(r => {
       const m = t.match(r.re);
-      if (m) ops.push({ op: 'set_feed', slot: r.slot, amount: Number(m[1]), type: r.type, date: targetDate });
+      if (m) {
+        const tm = parseOptTime(m[1]);
+        const opObj = { op: 'set_feed', slot: r.slot, amount: Number(m[2]), type: r.type, date: targetDate };
+        if (tm) opObj.time = tm;
+        ops.push(opObj);
+      }
     });
 
     // 2) 케어 칩 인식
@@ -5350,8 +5422,11 @@ body[data-tab="more"] .ai-fab{
 현재 타임라인 활동: ${JSON.stringify(routines)}
 사용자 입력: "${text}"
 아래 JSON 스키마로만 응답하세요:
-{"ops":[{"op":"set_feed","slot":"슬롯명","amount":220,"type":"milk|solid","date":"YYYY-MM-DD"},{"op":"toggle_care","id":"vaseline|straw|warmwash|sleepbalm","value":true,"date":"YYYY-MM-DD"},{"op":"set_stamp","query":"활동명 일부","done":true,"date":"YYYY-MM-DD"},{"op":"add_book","title":"책 제목","memo":"메모","date":"YYYY-MM-DD"},{"op":"add_milestone","date":"YYYY-MM-DD","title":"일정명","note":"메모"},{"op":"remove_routine","query":"뺄 활동명"}]}
-"어제"면 하루 전 날짜를 쓰고 해당하는 항목만 ops 배열에 넣으세요.`;
+{"ops":[{"op":"set_feed","slot":"슬롯명","amount":220,"type":"milk|solid","time":"HH:MM","date":"YYYY-MM-DD"},{"op":"add_sleep","kind":"nap|night","label":"낮잠 1|밤잠","start":"HH:MM","end":"HH:MM","date":"YYYY-MM-DD"},{"op":"toggle_care","id":"vaseline|straw|warmwash|sleepbalm","value":true,"date":"YYYY-MM-DD"},{"op":"set_stamp","query":"활동명 일부","done":true,"date":"YYYY-MM-DD"},{"op":"add_book","title":"책 제목","memo":"메모","date":"YYYY-MM-DD"},{"op":"add_milestone","date":"YYYY-MM-DD","title":"일정명","note":"메모"},{"op":"remove_routine","query":"뺄 활동명"}]}
+규칙:
+1) 수유·이유식 시각(예: 06:30, 오전 10시, 오후 2시 15분)을 말하면 set_feed의 time을 24시간제 "HH:MM"으로 반드시 채우세요(언급 없으면 빈 문자열).
+2) 낮잠·밤잠 시각이나 구간(예: 낮잠1 08:10~09:20, 밤잠 19:00)을 말하면 add_sleep의 start/end(24시간제 "HH:MM")로 반드시 생성하세요(자고 있으면 end는 "").
+3) "어제"면 하루 전 날짜를 쓰고 해당하는 항목만 ops 배열에 넣으세요.`;
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
@@ -5427,10 +5502,20 @@ body[data-tab="more"] .ai-fab{
       } catch (err) {}
     }
 
+    const loadBox = document.getElementById('aiLoadingBox');
+    const loadMsg = document.getElementById('aiLoadingMsg');
+    const prevBoxEl = document.getElementById('aiPreviewBox');
+    if (prevBoxEl) prevBoxEl.hidden = true;
     btn.disabled = true;
-    btn.textContent = '분석 중…';
+    btn.classList.add('is-loading');
+    btn.innerHTML = '<span class="ai-spin" aria-hidden="true"></span><span>분석 중</span>';
+    const hasAi = Boolean(getUserGeminiKey() || (sbClient && sbUser));
+    if (loadMsg) loadMsg.textContent = hasAi ? 'AI가 시간과 항목을 분석하고 있어요…' : '기록 내용을 정리하고 있어요…';
+    if (loadBox) loadBox.hidden = false;
+    stEl.textContent = '잠시만 기다려 주세요…';
     let ops = null;
     let usedGemini = false;
+    try {
 
     const myKey = getUserGeminiKey();
     if (myKey) {
@@ -5465,10 +5550,14 @@ body[data-tab="more"] .ai-fab{
       ops = parseKoreanLocal(text);
     }
 
-    btn.disabled = false;
-    btn.textContent = '분석하기';
+    } finally {
+      if (loadBox) loadBox.hidden = true;
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      btn.textContent = '분석하기';
+    }
 
-    if (!ops.length) {
+    if (!ops || !ops.length) {
       stEl.textContent = '인식된 항목이 없어요. 위 예시처럼 짧게 입력해 보세요.';
       showToast('인식된 항목이 없어요. 예시를 눌러 참고해 보세요');
       return;
@@ -6753,13 +6842,13 @@ body[data-tab="more"] .ai-fab{
 (() => {
   window.formatAiOpLabel = (op) => {
     const dt = op.date && op.date !== (typeof viewDate !== 'undefined' ? viewDate : '') ? `[${op.date}] ` : '';
-    if (op.op === 'set_feed') return `${dt}${op.slot || '수유/이유식'} → ${op.amount}${op.type === 'solid' ? 'g' : 'ml'}`;
+    if (op.op === 'set_feed') return `${dt}${op.slot || '수유/이유식'}${op.time ? ` (${op.time})` : ''} → ${op.amount}${op.type === 'solid' ? 'g' : 'ml'}`;
     if (op.op === 'toggle_care') {
       const names = { vaseline: '식전 턱 바세린 코팅', straw: '식후 빨대컵 물', warmwash: '미온수 세안·톡톡 건조', sleepbalm: '잠든 후 장벽 보습' };
       return `${dt}${names[op.id] || op.id} → ${op.value === false ? '해제' : '체크'}`;
     }
     if (op.op === 'set_stamp') return `${dt}"${op.query}" 루틴 도장 → ${op.done === false ? '취소' : '찍기'}`;
-    if (op.op === 'add_sleep') return `${dt}${op.kind === 'night' ? '밤잠' : '낮잠'} ${op.start || ''}${op.end ? ' ~ ' + op.end : ' (자는 중)'}`;
+    if (op.op === 'add_sleep') return `${dt}${op.label || (op.kind === 'night' ? '밤잠' : '낮잠')} ${op.start || ''}${op.end ? ' ~ ' + op.end : ' (자는 중)'}`;
     if (op.op === 'add_book') return `${dt}독서 기록: "${op.title || op.name || ''}"`;
     if (op.op === 'add_milestone') return `${dt}일정 추가: ${op.title || ''}`;
     return `${dt}${op.op}: ${op.slot || op.query || op.title || ''}`;
