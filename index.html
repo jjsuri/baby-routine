@@ -1533,6 +1533,16 @@ body{ background:var(--bg); color:var(--ink); }
 }
 @keyframes haruShimmer{ 0%{ background-position:200% 0; } 100%{ background-position:-200% 0; } }
 
+
+/* === HaruAgi 3.2 — Final Audit Contrast & Tap Target Fixes === */
+.haru-hero .hero-mcard .slbl{ color:#E2E8F0 !important; }
+.haru-hero .hero-mcard.milk .sval{ color:#FFB4A9 !important; }
+.haru-hero .hero-mcard.sleep .sval{ color:#C7D2FE !important; }
+#milestoneList input[type="checkbox"], .mitem input[type="checkbox"]{
+  width:24px !important; height:24px !important; min-width:24px !important; min-height:24px !important;
+  accent-color:var(--brand); cursor:pointer;
+}
+
 </style>
 </head>
 <body>
@@ -5562,25 +5572,27 @@ body{ background:var(--bg); color:var(--ink); }
     const bounds = new window.naver.maps.LatLngBounds();
     let hasPin = false;
 
+    const maxPinKm = Math.max(cafeRadiusKm * 1.4, cafeRadiusKm + 2);
+    const inPinRange = (lat, lng) => !activeCenter || calcDistKm(activeCenter[0], activeCenter[1], lat, lng) <= maxPinKm;
     const makePinHtml = (kind, label) => {
       const isCafe = kind === 'cafe';
       const bg = isCafe ? '#D95D4E' : '#1B243B';
       const icon = isCafe
         ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>'
         : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="16" x2="16" y1="2" y2="6"/></svg>';
-      return `<div style="display:inline-flex;align-items:center;gap:4px;background:${bg};color:#fff;padding:4px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.22);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer">${icon}<span>${esc(label.slice(0,10))}</span></div>`;
+      return `<div style="transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:4px;background:${bg};color:#fff;padding:4px 9px;border-radius:999px;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.22);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer">${icon}<span>${esc(label.slice(0,10))}</span></div>`;
     };
 
     if (filterMode === 'all' || filterMode === 'cafe') {
       communityCafes.forEach(c => {
         const lat = Number(c.lat), lng = Number(c.lng);
-        if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
+        if (!lat || !lng || isNaN(lat) || isNaN(lng) || !inPinRange(lat, lng)) return;
         const pos = new window.naver.maps.LatLng(lat, lng);
         const m = new window.naver.maps.Marker({
           position: pos,
           map: cafeMapInst,
           title: c.name,
-          icon: { content: makePinHtml('cafe', c.name), anchor: new window.naver.maps.Point(24, 14) }
+          icon: { content: makePinHtml('cafe', c.name), anchor: new window.naver.maps.Point(0, 0) }
         });
         const fac = `아기의자 ${facDisp(c.highchair)} · 수유실 ${facDisp(c.nursing_room)} · 기갈대 ${facDisp(c.changing_table)}`;
         window.naver.maps.Event.addListener(m, 'click', () => {
@@ -5598,13 +5610,13 @@ body{ background:var(--bg); color:var(--ink); }
     if (filterMode === 'all' || filterMode === 'event') {
       communityEvents.forEach(ev => {
         const lat = Number(ev.lat), lng = Number(ev.lng);
-        if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
+        if (!lat || !lng || isNaN(lat) || isNaN(lng) || !inPinRange(lat, lng)) return;
         const pos = new window.naver.maps.LatLng(lat, lng);
         const m = new window.naver.maps.Marker({
           position: pos,
           map: cafeMapInst,
           title: ev.title,
-          icon: { content: makePinHtml('event', ev.title), anchor: new window.naver.maps.Point(24, 14) }
+          icon: { content: makePinHtml('event', ev.title), anchor: new window.naver.maps.Point(0, 0) }
         });
         window.naver.maps.Event.addListener(m, 'click', () => {
           naverInfoWin.setContent(`<div style="padding:10px 12px;font-size:12.5px;line-height:1.5;color:#1B243B;max-width:230px"><b style="color:#1B243B">[행사] ${esc(ev.title)}</b>${ev.date_label ? '<br>' + esc(ev.date_label) : ''}${ev.place ? '<br><span style="color:#5A647B">' + esc(ev.place) + '</span>' : ''}</div>`);
@@ -6006,7 +6018,7 @@ body{ background:var(--bg); color:var(--ink); }
       return;
     }
     ul.innerHTML = communityCafes.map(c => {
-      const q = encodeURIComponent(`${c.region || activeRegion} ${c.name}`);
+      const q = encodeURIComponent(c.name || '');
       const ytSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${c.region || activeRegion} ${c.name} 아기`)}`;
       const parsed = splitCafeNote(c.note);
       const ytHref = parsed.yt || ytSearch;
@@ -6263,9 +6275,13 @@ body{ background:var(--bg); color:var(--ink); }
           if (!geo && ev.place) {
             geo = await geocodeAddress(`${activeRegion} ${ev.place}`, [cLat, cLng], maxKm);
           }
+          if (!geo && ev.place) {
+            const shortReg = activeRegion.split(/\s+/).slice(0, 2).join(' ');
+            geo = await geocodeAddress(`${shortReg} ${ev.place}`, [cLat, cLng], maxKm);
+          }
           if (!geo) {
-            const jitter = () => (Math.random() - 0.5) * 0.012;
-            geo = { lat: cLat + jitter(), lng: cLng + jitter(), road: ev.address || ev.place || activeRegion };
+            skipped++;
+            continue;
           }
           await upsertCommunityEvent({
             region: activeRegion,
@@ -6331,9 +6347,13 @@ body{ background:var(--bg); color:var(--ink); }
           if (!geo) {
             geo = await geocodeAddress(`${activeRegion} ${cf.name}`, [cLat, cLng], maxSearchKm);
           }
+          if (!geo && cf.name) {
+            const shortReg = activeRegion.split(/\s+/).slice(0, 2).join(' ');
+            geo = await geocodeAddress(`${shortReg} ${cf.name}`, [cLat, cLng], maxSearchKm);
+          }
           if (!geo) {
-            const jitter = () => (Math.random() - 0.5) * 0.008;
-            geo = { lat: cLat + jitter(), lng: cLng + jitter(), road: cf.address || activeRegion };
+            skippedCount++;
+            continue;
           }
           await upsertCommunityCafe({
             region: activeRegion,
