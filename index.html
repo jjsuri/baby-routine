@@ -5294,6 +5294,13 @@ body{ background:var(--bg); color:var(--ink); }
     if (activeMainTab === 'outing') {
       setTimeout(() => { initOrRefreshCafeMap(); loadCommunityEvents(); loadCommunityCafes(); }, 60);
     }
+    try {
+      localStorage.setItem('haruagi_active_tab', activeMainTab);
+      const curHash = location.hash || '';
+      if (!/access_token=|refresh_token=|error_description=/.test(curHash)) {
+        history.replaceState(null, '', '#' + activeMainTab);
+      }
+    } catch (e) {}
     if (scrollTop) {
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     }
@@ -5303,6 +5310,21 @@ body{ background:var(--bg); color:var(--ink); }
     if (!btn) return;
     setMainTab(btn.getAttribute('data-nav'), true);
   });
+  // 새로고침 시 현재 보고 있던 탭 유지 (URL 해시 우선 → localStorage 폴백)
+  (() => {
+    const valid = ['log', 'routine', 'outing', 'stats', 'more'];
+    const h = (location.hash || '').replace(/^#/, '');
+    let target = valid.includes(h) ? h : '';
+    if (!target) {
+      try {
+        const saved = localStorage.getItem('haruagi_active_tab');
+        if (valid.includes(saved)) target = saved;
+      } catch (e) {}
+    }
+    if (target && target !== 'log') {
+      setTimeout(() => setMainTab(target, false), 0);
+    }
+  })();
   /* ===== 🗺️ 나들이 탭 (동네 행사 + 모두 공유 분좋카 지도) ===== */
   const REGION_CENTERS = {
     '화성 동탄': [37.2006, 127.0977],
@@ -6476,11 +6498,19 @@ body{ background:var(--bg); color:var(--ink); }
       if (!btn) return;
       const view = btn.getAttribute('data-oseg');
       grid.setAttribute('data-view', view);
+      try { localStorage.setItem('haruagi_outing_view', view); } catch (e) {}
       seg.querySelectorAll('[data-oseg]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
       if (view === 'cafe') {
         setTimeout(() => window.dispatchEvent(new Event('resize')), 80);
       }
     });
+    try {
+      const sv = localStorage.getItem('haruagi_outing_view');
+      if (sv === 'cafe' || sv === 'event') {
+        grid.setAttribute('data-view', sv);
+        seg.querySelectorAll('[data-oseg]').forEach(b => b.setAttribute('aria-selected', String(b.getAttribute('data-oseg') === sv)));
+      }
+    } catch (e) {}
   }
 
   // Cafe amenity quick filter (아기의자 / 수유실 / 기갈대)
