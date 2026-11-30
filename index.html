@@ -1543,6 +1543,62 @@ body{ background:var(--bg); color:var(--ink); }
   accent-color:var(--brand); cursor:pointer;
 }
 
+
+/* === HaruAgi 3.3 — 375px Mobile-First UI Polish (Zero Overflow, Compact Controls) === */
+html, body{ overflow-x:clip; max-width:100vw; }
+.app, .tabpane, .outing-locbar, .outing-top-flex, .outing-search,
+.outing-sub-controls, .outing-chips-scroll, .outing-unified-grid,
+.outing-map-card, .outing-lists-col, .outing-sec{
+  min-width:0 !important; max-width:100% !important; box-sizing:border-box !important;
+}
+.outing-top-flex{ display:flex; flex-direction:column; gap:8px; width:100%; }
+@media (min-width:760px){
+  .outing-top-flex{ flex-direction:row; align-items:center; }
+  .outing-top-flex .outing-search{ flex:1 1 0; }
+}
+.outing-search{
+  display:flex; align-items:center; gap:6px; width:100%;
+  padding:4px 5px 4px 10px; overflow:hidden;
+}
+.os-in{ flex:1 1 0 !important; min-width:0 !important; width:0; }
+.os-gps{ padding:0 8px; min-width:36px; justify-content:center; }
+.os-apply{ padding:0 12px; white-space:nowrap; }
+.outing-chips-scroll{ width:100%; overflow-x:auto; display:flex; flex-wrap:nowrap; gap:6px; }
+
+/* Hide "말로 기록" FAB on Outing tab so it never covers map or cafe/event cards */
+body[data-tab="outing"] .ai-fab{ display:none !important; }
+
+/* Remove clunky underline on event/cafe card title buttons */
+.evitem .linkbtn[data-focusev],
+.cafeitem .linkbtn[data-focuscafe]{
+  text-decoration:none !important; color:var(--ink) !important;
+  font-size:15px !important; font-weight:800 !important; line-height:1.35;
+}
+.evitem .linkbtn[data-focusev]:hover,
+.cafeitem .linkbtn[data-focuscafe]:hover{ color:var(--brand-ink) !important; }
+
+/* 3-column single-row facility buttons on mobile */
+.facrow{
+  display:grid !important; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px !important;
+  width:100%;
+}
+.facbtn{
+  width:100%; justify-content:center; padding:6px 4px !important;
+  font-size:11.5px !important; min-height:36px; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis;
+}
+
+/* Keep section header title + small action button on one clean row */
+.osec-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:nowrap;
+}
+.osec-head > div{ min-width:0; flex:1 1 auto; }
+.osec-head > .btn{ flex:none; white-space:nowrap; }
+
+/* Clean footer links spacing on 375px */
+.cafefoot{ display:flex; flex-direction:column; gap:6px; align-items:flex-start !important; }
+.cafelinks{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; }
+
 </style>
 </head>
 <body>
@@ -5429,6 +5485,7 @@ body{ background:var(--bg); color:var(--ink); }
     }
     try {
       localStorage.setItem('haruagi_active_tab', activeMainTab);
+      document.body.setAttribute('data-tab', activeMainTab);
       const curHash = location.hash || '';
       if (!/access_token=|refresh_token=|error_description=/.test(curHash)) {
         history.replaceState(null, '', '#' + activeMainTab);
@@ -5542,7 +5599,7 @@ body{ background:var(--bg); color:var(--ink); }
         center,
         zoom: 14,
         zoomControl: true,
-        zoomControlOptions: { position: window.naver.maps.Position.TOP_LEFT }
+        zoomControlOptions: { style: window.naver.maps.ZoomControlStyle.SMALL, position: window.naver.maps.Position.TOP_LEFT }
       });
       naverInfoWin = new window.naver.maps.InfoWindow({ borderWidth: 1, borderColor: '#D8E0DC', backgroundColor: '#FFFFFF' });
     } else {
