@@ -1260,6 +1260,81 @@ body{ background:var(--bg); color:var(--ink); }
 }
 #milkTotal{ color:var(--morning-ink) !important; }
 
+
+/* === HaruAgi 2.1 — AI Status Bar, Guide Chips & Confirmation Preview === */
+.ai-conn-bar{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  background:var(--soft); border:1px solid var(--line); border-radius:12px;
+  padding:8px 10px; margin-bottom:10px;
+}
+.ai-conn-left{ display:inline-flex; align-items:center; gap:7px; min-width:0; }
+.ai-dot{ width:9px; height:9px; border-radius:50%; background:#94A3B8; flex:none; }
+.ai-dot.ok{ background:#16A34A; box-shadow:0 0 0 3px rgba(22,163,74,.20); }
+.ai-dot.cloud{ background:#2563EB; box-shadow:0 0 0 3px rgba(37,99,235,.20); }
+.ai-conn-text{ font-size:12px; font-weight:800; color:var(--ink); }
+.ai-conn-acts{ display:inline-flex; align-items:center; gap:6px; }
+.ai-mini-btn{
+  border:1px solid var(--line); background:var(--card); color:var(--ink);
+  border-radius:8px; padding:0 10px; min-height:32px; font-size:11.5px; font-weight:700; cursor:pointer;
+}
+.ai-mini-btn.pri{
+  border-color:color-mix(in srgb, var(--brand) 35%, transparent);
+  background:var(--brand-soft); color:var(--brand-ink);
+}
+.ai-conn-msg{
+  font-size:12px; font-weight:700; padding:8px 10px; border-radius:10px; margin-bottom:10px;
+  background:var(--soft); color:var(--ink); border:1px solid var(--line); line-height:1.45;
+}
+.ai-conn-msg.ok{ background:#ECFDF5; color:#065F46; border-color:#A7F3D0; }
+.ai-conn-msg.err{ background:#FEF2F2; color:#991B1B; border-color:#FECACA; }
+.fab-ai-dot{
+  width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.45);
+  display:inline-block; margin-left:2px;
+}
+.fab-ai-dot.ok{ background:#4ADE80; box-shadow:0 0 0 2px rgba(74,222,128,.35); }
+
+/* Confirmation Preview Box */
+.ai-preview{
+  margin-top:12px; padding:12px 14px; border-radius:14px;
+  background:var(--warm); border:1.5px solid color-mix(in srgb, var(--brand) 38%, var(--line));
+  display:flex; flex-direction:column; gap:10px;
+}
+.ai-prev-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.ai-prev-title{ font-size:13.5px; font-weight:900; color:var(--ink); }
+.ai-engine-tag{
+  font-size:11px; font-weight:800; padding:3px 8px; border-radius:9999px;
+  background:var(--soft); color:var(--muted);
+}
+.ai-engine-tag.gemini{ background:#ECFDF5; color:#065F46; }
+.ai-engine-tag.local{ background:var(--navy-soft); color:var(--navy); }
+.ai-prev-list{
+  list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px;
+}
+.ai-prev-item{
+  display:flex; align-items:center; gap:9px; padding:8px 10px;
+  background:var(--card); border:1px solid var(--line); border-radius:10px;
+  font-size:13px; font-weight:700; color:var(--ink); cursor:pointer;
+}
+.ai-prev-item input[type="checkbox"]{ width:20px; height:20px; accent-color:var(--brand); flex:none; }
+.ai-prev-acts{ display:grid; grid-template-columns:1fr 1.4fr; gap:8px; }
+.ai-prev-acts .btn{ min-height:42px; }
+#aiConfirmApplyBtn{ background:#B84234 !important; border-color:#B84234 !important; color:#FFFFFF !important; }
+
+/* Interactive Voice/Text Guide */
+.ai-guide{ margin-top:12px; display:flex; flex-direction:column; gap:8px; }
+.ai-guide-head{ font-size:11.5px; font-weight:800; color:var(--muted); }
+.ai-guide-grid{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.ai-ex{
+  display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+  padding:8px 10px; border-radius:10px; border:1px solid var(--line);
+  background:var(--soft); text-align:left; cursor:pointer; min-height:44px;
+  transition:border-color .15s, background .15s;
+}
+.ai-ex:hover{ border-color:var(--brand); background:var(--brand-soft); }
+.ai-ex strong{ font-size:11px; font-weight:800; color:var(--brand-ink); }
+.ai-ex span{ font-size:12px; font-weight:700; color:var(--ink); line-height:1.25; }
+.ai-guide-tip{ font-size:11.5px; color:var(--muted); line-height:1.45; }
+
 </style>
 </head>
 <body>
@@ -1721,6 +1796,20 @@ body{ background:var(--bg); color:var(--ink); }
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
   </div>
+
+  <!-- AI 연결 상태 바 + 연결 테스트 -->
+  <div class="ai-conn-bar" id="aiConnBar">
+    <div class="ai-conn-left">
+      <span class="ai-dot" id="aiConnDot" aria-hidden="true"></span>
+      <span class="ai-conn-text" id="aiConnText">로컬 빠른 인식 모드</span>
+    </div>
+    <div class="ai-conn-acts">
+      <button type="button" class="ai-mini-btn" id="testAiConnBtn">연결 확인</button>
+      <button type="button" class="ai-mini-btn pri" id="openAiKeyBtn">AI 키 설정</button>
+    </div>
+  </div>
+  <div class="ai-conn-msg" id="aiConnMsg" hidden></div>
+
   <form class="aiform" id="aiForm">
     <input class="field" id="aiInput" placeholder="예: 첫수 220, 1차 이유식 120, 바세린, 목욕" maxlength="160" autocomplete="off">
     <button type="button" class="micbtn" id="aiPasteBtn" title="복사한 내용 바로 반영" aria-label="클립보드 붙여넣기 반영">
@@ -1729,16 +1818,47 @@ body{ background:var(--bg); color:var(--ink); }
     <button type="button" class="micbtn" id="aiMicBtn" title="음성으로 말하기" aria-label="음성으로 말하기">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
     </button>
-    <button type="submit" class="btn pri sm" id="aiSendBtn">반영</button>
+    <button type="submit" class="btn pri sm" id="aiSendBtn">분석하기</button>
   </form>
-  <div class="aihint">
-    <span id="aiStatusText">분유·이유식·도장·책·일정을 한 줄로 말하면 자동 기록돼요</span>
-    <button type="button" class="linkbtn" id="openAiKeyBtn">AI 키 설정</button>
+
+  <!-- 등록 전 미리보기 확인창 -->
+  <div class="ai-preview" id="aiPreviewBox" hidden>
+    <div class="ai-prev-head">
+      <span class="ai-prev-title">이렇게 등록할까요?</span>
+      <span class="ai-engine-tag" id="aiEngineTag">빠른 인식</span>
+    </div>
+    <ul class="ai-prev-list" id="aiPreviewList"></ul>
+    <div class="ai-prev-acts">
+      <button type="button" class="btn sm" id="aiCancelConfirmBtn">취소 · 수정</button>
+      <button type="button" class="btn pri sm" id="aiConfirmApplyBtn">이대로 등록</button>
+    </div>
+  </div>
+
+  <!-- 말로 기록 가이드 (예시 탭하면 바로 입력) -->
+  <div class="ai-guide" id="aiGuideBox">
+    <div class="ai-guide-head">
+      <span>이렇게 말해보세요 (눌러서 바로 입력)</span>
+    </div>
+    <div class="ai-guide-grid">
+      <button type="button" class="ai-ex" data-ai-ex="첫수 220, 1차 이유식 120, 바세린">
+        <strong>수유·이유식</strong><span>첫수 220, 1차 이유식 120, 바세린</span>
+      </button>
+      <button type="button" class="ai-ex" data-ai-ex="막수 240, 목욕, 장벽 보습">
+        <strong>저녁·케어</strong><span>막수 240, 목욕, 장벽 보습</span>
+      </button>
+      <button type="button" class="ai-ex" data-ai-ex="어제 첫수 200, 빨대컵">
+        <strong>어제 기록</strong><span>어제 첫수 200, 빨대컵</span>
+      </button>
+      <button type="button" class="ai-ex" data-ai-ex="산책, 책 달님안녕">
+        <strong>도장·독서</strong><span>산책, 책 달님안녕</span>
+      </button>
+    </div>
+    <div class="ai-guide-tip" id="aiStatusText">쉼표(,)로 이어 말하면 여러 항목을 한 번에 인식하고, 등록 전 확인창에서 검토할 수 있어요.</div>
   </div>
 </section>
 <button type="button" class="ai-fab" id="aiFabBtn" aria-label="말로 빠른 기록 열기" aria-expanded="false">
   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-  <span>말로 기록</span>
+  <span>말로 기록</span><span class="fab-ai-dot" id="fabAiDot" aria-hidden="true"></span>
 </button>
 
 <!-- 첫 로그인 아기 프로필 설정 화면 (신규 가족 전용) -->
@@ -4806,8 +4926,17 @@ body{ background:var(--bg); color:var(--ink); }
   }
   function updateAiKeyBtn() {
     const k = getUserGeminiKey();
+    const hasCloud = !!(typeof sbClient !== 'undefined' && sbClient && typeof sbUser !== 'undefined' && sbUser);
     const b = document.getElementById('openAiKeyBtn');
-    if (b) b.textContent = k ? '🔑 내 AI 키 연결됨' : '🔑 내 AI 키 설정';
+    const dot = document.getElementById('aiConnDot');
+    const txt = document.getElementById('aiConnText');
+    const fdot = document.getElementById('fabAiDot');
+    if (b) b.textContent = k ? 'AI 키 변경' : 'AI 키 설정';
+    if (dot && txt) {
+      dot.className = 'ai-dot ' + (k ? 'ok' : (hasCloud ? 'cloud' : 'local'));
+      txt.textContent = k ? 'Gemini AI 연결됨 (개인 키)' : (hasCloud ? '클라우드 AI 연동됨' : '로컬 빠른 인식 (AI 키 미설정)');
+    }
+    if (fdot) fdot.className = 'fab-ai-dot ' + (k || hasCloud ? 'ok' : '');
   }
   async function callUserGemini(apiKey, text) {
     const kid = curChild();
@@ -4935,19 +5064,32 @@ body{ background:var(--bg); color:var(--ink); }
     }
 
     btn.disabled = false;
-    btn.textContent = '반영';
+    btn.textContent = '분석하기';
 
     if (!ops.length) {
-      stEl.textContent = '예: "첫수 220, 1차 이유식 120, 바세린, 목욕"처럼 입력해 보세요';
-      showToast('인식된 항목이 없어요. 예시처럼 짧게 입력해 보세요');
+      stEl.textContent = '인식된 항목이 없어요. 위 예시처럼 짧게 입력해 보세요.';
+      showToast('인식된 항목이 없어요. 예시를 눌러 참고해 보세요');
       return;
     }
 
-    const applied = applyAiOps(ops);
-    inp.value = '';
-    const msg = `${usedGemini ? '✨ Gemini' : '⚡ 빠른'} 반영: ${applied.slice(0, 4).join(', ')}`;
-    stEl.textContent = msg;
-    showToast(msg);
+    // 등록 전 확인창(미리보기) 표시
+    window.__pendingAiOps = { ops, usedGemini };
+    const prevBox = document.getElementById('aiPreviewBox');
+    const prevList = document.getElementById('aiPreviewList');
+    const engTag = document.getElementById('aiEngineTag');
+    const guideBox = document.getElementById('aiGuideBox');
+    if (engTag) {
+      engTag.textContent = usedGemini ? 'Gemini AI 분석' : '로컬 빠른 인식';
+      engTag.className = 'ai-engine-tag ' + (usedGemini ? 'gemini' : 'local');
+    }
+    if (prevList) {
+      prevList.innerHTML = ops.map((op, idx) => {
+        const desc = typeof formatAiOpLabel === 'function' ? formatAiOpLabel(op) : JSON.stringify(op);
+        return `<li><label class="ai-prev-item"><input type="checkbox" data-op-idx="${idx}" checked><span>${esc(desc)}</span></label></li>`;
+      }).join('');
+    }
+    if (prevBox) prevBox.hidden = false;
+    if (guideBox) guideBox.hidden = true;
   });
 
   // 📋 클립보드 붙여넣기 원탭 반영 (주소창 입력 없이 홈 화면 앱에서 바로 반영)
@@ -6075,6 +6217,117 @@ body{ background:var(--bg); color:var(--ink); }
   const fc = document.getElementById('feedCard');
   if (fc) new MutationObserver(syncHeroRing).observe(fc, { childList: true, subtree: true, characterData: true });
   setTimeout(syncHeroRing, 300);
+})();
+</script>
+
+
+<script>
+/* HaruAgi 2.1 — AI Guide Chips, Live Connection Test & Pre-Registration Confirm */
+(() => {
+  window.formatAiOpLabel = (op) => {
+    const dt = op.date && op.date !== (typeof viewDate !== 'undefined' ? viewDate : '') ? `[${op.date}] ` : '';
+    if (op.op === 'set_feed') return `${dt}${op.slot || '수유/이유식'} → ${op.amount}${op.type === 'solid' ? 'g' : 'ml'}`;
+    if (op.op === 'toggle_care') {
+      const names = { vaseline: '식전 턱 바세린 코팅', straw: '식후 빨대컵 물', warmwash: '미온수 세안·톡톡 건조', sleepbalm: '잠든 후 장벽 보습' };
+      return `${dt}${names[op.id] || op.id} → ${op.value === false ? '해제' : '체크'}`;
+    }
+    if (op.op === 'set_stamp') return `${dt}"${op.query}" 루틴 도장 → ${op.done === false ? '취소' : '찍기'}`;
+    if (op.op === 'add_sleep') return `${dt}${op.kind === 'night' ? '밤잠' : '낮잠'} ${op.start || ''}${op.end ? ' ~ ' + op.end : ' (자는 중)'}`;
+    if (op.op === 'add_book') return `${dt}독서 기록: "${op.title || op.name || ''}"`;
+    if (op.op === 'add_milestone') return `${dt}일정 추가: ${op.title || ''}`;
+    return `${dt}${op.op}: ${op.slot || op.query || op.title || ''}`;
+  };
+
+  document.querySelectorAll('.ai-ex[data-ai-ex]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById('aiInput');
+      if (inp) {
+        inp.value = btn.getAttribute('data-ai-ex') || '';
+        inp.focus();
+      }
+      const prev = document.getElementById('aiPreviewBox');
+      if (prev) prev.hidden = true;
+    });
+  });
+
+  const confirmBtn = document.getElementById('aiConfirmApplyBtn');
+  const cancelBtn = document.getElementById('aiCancelConfirmBtn');
+  const closePreview = () => {
+    const prev = document.getElementById('aiPreviewBox');
+    const guide = document.getElementById('aiGuideBox');
+    if (prev) prev.hidden = true;
+    if (guide) guide.hidden = false;
+  };
+  if (cancelBtn) cancelBtn.addEventListener('click', () => {
+    closePreview();
+    document.getElementById('aiInput')?.focus();
+  });
+  if (confirmBtn) confirmBtn.addEventListener('click', () => {
+    const pending = window.__pendingAiOps;
+    if (!pending || !Array.isArray(pending.ops)) return;
+    const checks = [...document.querySelectorAll('#aiPreviewList input[data-op-idx]')];
+    const selected = pending.ops.filter((_, idx) => {
+      const c = checks.find(el => Number(el.getAttribute('data-op-idx')) === idx);
+      return !c || c.checked;
+    });
+    if (!selected.length) {
+      if (typeof showToast === 'function') showToast('등록할 항목을 1개 이상 선택해 주세요');
+      return;
+    }
+    const applied = typeof applyAiOps === 'function' ? applyAiOps(selected) : [];
+    const inp = document.getElementById('aiInput');
+    if (inp) inp.value = '';
+    const stEl = document.getElementById('aiStatusText');
+    const msg = `${pending.usedGemini ? 'Gemini AI' : '빠른 인식'} 등록 완료: ${applied.slice(0, 4).join(', ')}`;
+    if (stEl) stEl.textContent = msg;
+    if (typeof showToast === 'function') showToast(msg);
+    window.__pendingAiOps = null;
+    closePreview();
+    document.getElementById('aiSheetClose')?.click();
+  });
+
+  const testBtn = document.getElementById('testAiConnBtn');
+  const msgEl = document.getElementById('aiConnMsg');
+  if (testBtn && msgEl) {
+    testBtn.addEventListener('click', async () => {
+      const k = typeof getUserGeminiKey === 'function' ? getUserGeminiKey() : '';
+      msgEl.hidden = false;
+      if (!k) {
+        msgEl.className = 'ai-conn-msg';
+        msgEl.textContent = '현재 개인 Gemini AI 키가 없어 로컬 빠른 인식 모드로 동작 중입니다. [AI 키 설정]에서 무료 키를 넣으면 복잡한 문장도 AI가 분석해 줘요.';
+        return;
+      }
+      testBtn.disabled = true;
+      testBtn.textContent = '확인 중…';
+      msgEl.className = 'ai-conn-msg';
+      msgEl.textContent = 'Gemini AI 연결을 확인하고 있어요…';
+      const t0 = performance.now();
+      try {
+        const ep = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(k);
+        const r = await fetch(ep, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'ok' }] }], generationConfig: { maxOutputTokens: 4 } })
+        });
+        const sec = ((performance.now() - t0) / 1000).toFixed(2);
+        if (r.ok) {
+          msgEl.className = 'ai-conn-msg ok';
+          msgEl.textContent = `연결 정상! (gemini-3.8-flash, 응답 ${sec}초) — 이제 말로 기록 시 Gemini AI가 동작합니다.`;
+        } else {
+          msgEl.className = 'ai-conn-msg err';
+          msgEl.textContent = `연결 실패 (HTTP ${r.status}) — API 키가 올바른지 또는 무료 한도를 초과하지 않았는지 확인해 주세요.`;
+        }
+      } catch (err) {
+        msgEl.className = 'ai-conn-msg err';
+        msgEl.textContent = '네트워크 오류로 AI 서버에 닿지 못했어요. 인터넷 연결을 확인해 주세요.';
+      } finally {
+        testBtn.disabled = false;
+        testBtn.textContent = '연결 확인';
+      }
+    });
+  }
+
+  setTimeout(() => { if (typeof updateAiKeyBtn === 'function') updateAiKeyBtn(); }, 200);
 })();
 </script>
 
