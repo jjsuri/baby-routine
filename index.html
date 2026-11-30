@@ -1668,19 +1668,19 @@ body{ background:var(--bg); color:var(--ink); }
 
   <!-- ③ 나들이 탭 (동네 행사 + 분좋카 공유 지도) -->
   <div class="tabpane" id="pane-outing" data-pane="outing" hidden>
-  <!-- 1. 컴팩트 위치 검색 바 (Airbnb/지도 앱 스타일) -->
+  <!-- 1. 컴팩트 위치 검색 바 -->
   <section class="outing-locbar" aria-labelledby="regH">
     <h2 id="regH" class="sr-only">우리 동네 나들이 위치 설정</h2>
     <form class="outing-search" id="regionForm">
       <span class="os-pin" aria-hidden="true">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
       </span>
-      <input class="os-in" id="regionIn" placeholder="동네나 역 이름으로 검색 (예: 화성 동탄)" maxlength="40" value="화성 동탄" aria-label="동네 또는 주소 입력">
+      <input class="os-in" id="regionIn" placeholder="동네나 역 이름 입력 (예: 용인 수지, 판교역)" maxlength="40" value="화성 동탄" aria-label="동네 또는 주소 입력">
       <button type="button" class="os-gps" id="useMyLocBtn" title="현재 GPS 위치로 동네 설정" aria-label="현재 위치로 설정">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
         <span>내 위치</span>
       </button>
-      <button type="submit" class="btn pri sm os-apply">변경</button>
+      <button type="submit" class="btn pri sm os-apply">이동</button>
     </form>
     <div class="outing-chips-scroll" id="regionChips" role="group" aria-label="자주 찾는 동네">
       <button type="button" class="regchip" data-reg="화성 동탄" aria-pressed="true">화성 동탄</button>
@@ -1688,6 +1688,7 @@ body{ background:var(--bg); color:var(--ink); }
       <button type="button" class="regchip" data-reg="용인 수지" aria-pressed="false">용인 수지</button>
       <button type="button" class="regchip" data-reg="성남 분당" aria-pressed="false">성남 분당</button>
       <button type="button" class="regchip" data-reg="서울 잠실" aria-pressed="false">서울 잠실</button>
+      <button type="button" class="regchip" data-reg="인천 송도" aria-pressed="false">인천 송도</button>
     </div>
   </section>
 
@@ -1747,69 +1748,8 @@ body{ background:var(--bg); color:var(--ink); }
         <label class="sfield" style="grid-column:1/-1"><span class="sflbl">한 줄 팁</span><input class="field" id="cfNoteIn" placeholder="예: 유모차 진입이 편하고 주차가 넉넉해요" maxlength="60"></label>
         <button type="submit" class="btn pri sm" style="grid-column:1/-1;min-height:44px">장소 저장하기</button>
       </form>
-      <div class="regchips" id="regionChips">
-          <button type="button" class="regchip" data-reg="화성 동탄" aria-pressed="true">화성 동탄</button>
-          <button type="button" class="regchip" data-reg="수원 광교" aria-pressed="false">수원 광교</button>
-          <button type="button" class="regchip" data-reg="용인 수지" aria-pressed="false">용인 수지</button>
-          <button type="button" class="regchip" data-reg="성남 분당" aria-pressed="false">성남 분당</button>
-          <button type="button" class="regchip" data-reg="서울 잠실" aria-pressed="false">서울 잠실</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="cardsec" aria-labelledby="evH">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div>
-          <h2 id="evH">🎪 <span id="evRegLabel">화성 동탄</span> 맞춤 행사 <span class="badge" id="evAgeBadge">월령 맞춤</span></h2>
-          <p class="sub">오늘 기준 참여 가능한 행사만 거리순으로 보여드려요 · 모두 공유</p>
-        </div>
-        <button type="button" class="btn pri sm" id="searchEventsBtn">✨ 행사 찾기</button>
-      </div>
-      <div class="radrow" id="eventRadiusChips" role="group" aria-label="행사 검색 반경">
-        <span class="radlbl">행사 반경:</span>
-        <button type="button" class="regchip" data-evrad="5" aria-pressed="false">5km</button>
-        <button type="button" class="regchip" data-evrad="10" aria-pressed="true">10km</button>
-        <button type="button" class="regchip" data-evrad="20" aria-pressed="false">20km</button>
-        <button type="button" class="regchip" data-evrad="30" aria-pressed="false">30km</button>
-      </div>
-      <ul class="evlist" id="eventList">
-        <li class="evitem"><p style="text-align:center">상단 "✨ 행사 찾기"를 누르면 선택한 동네의 최근 가족·아기 행사를 실시간으로 찾아드려요.</p></li>
-      </ul>
-    </section>
-
-    <section class="cardsec" aria-labelledby="cafeH">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div>
-          <h2 id="cafeH">☕ <span id="cafeRegLabel">화성 동탄</span> 아기동반 분좋카 지도 <span class="badge">모두 공유</span></h2>
-          <p class="sub">아기의자 · 수유실 · 기갈대 버튼을 눌러 직접 확인한 정보를 함께 업데이트해요</p>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn pri sm" id="searchCafesBtn">✨ AI 분좋카 찾기</button>
-          <button type="button" class="btn sm" id="toggleAddCafeBtn">+ 직접 등록</button>
-        </div>
-      </div>
-
-      <div class="radrow" id="radiusChips" role="group" aria-label="검색 반경">
-        <span class="radlbl">검색 반경:</span>
-        <button type="button" class="regchip" data-rad="1" aria-pressed="false">1km</button>
-        <button type="button" class="regchip" data-rad="3" aria-pressed="true">3km</button>
-        <button type="button" class="regchip" data-rad="5" aria-pressed="false">5km</button>
-        <button type="button" class="regchip" data-rad="10" aria-pressed="false">10km</button>
-      </div>
-      <div class="mapwrap" id="cafeMap"></div>
-
-      <form class="cafeform" id="addCafeForm" hidden>
-        <input class="field" id="cfNameIn" placeholder="카페 이름 (필수)" maxlength="30" required style="grid-column:1/-1">
-        <input class="field" id="cfAddrIn" placeholder="주소 또는 위치 (예: 동탄 호수공원 앞)" maxlength="60" style="grid-column:1/-1">
-        <select class="field" id="cfChairIn" aria-label="아기의자"><option value="?">🪑 아기의자 미확인</option><option value="O">🪑 아기의자 있음</option><option value="X">🪑 아기의자 없음</option></select>
-        <select class="field" id="cfNurseIn" aria-label="수유실"><option value="?">🤱 수유실 미확인</option><option value="O">🤱 수유실 있음</option><option value="X">🤱 수유실 없음</option></select>
-        <select class="field" id="cfDiaperIn" aria-label="기갈대"><option value="?">🧷 기갈대 미확인</option><option value="O">🧷 기갈대 있음</option><option value="X">🧷 기갈대 없음</option></select>
-        <input class="field" id="cfNoteIn" placeholder="한 줄 팁 (예: 유모차 진입 편함)" maxlength="60">
-        <button type="submit" class="btn pri sm" style="grid-column:1/-1">공유 지도에 등록</button>
-      </form>
 
       <ul class="cafelist" id="cafeList"></ul>
-    
     </section>
 
     <!-- 우리 동네 맞춤 행사 섹션 -->
@@ -5369,7 +5309,11 @@ body{ background:var(--bg); color:var(--ink); }
     '수원 광교': [37.2896, 127.0535],
     '용인 수지': [37.3220, 127.0977],
     '성남 분당': [37.3827, 127.1189],
-    '서울 잠실': [37.5133, 127.1001]
+    '서울 잠실': [37.5133, 127.1001],
+    '인천 송도': [37.3827, 126.6563], '성남 판교': [37.3947, 127.1112], '판교': [37.3947, 127.1112],
+    '서울 강남': [37.4979, 127.0276], '서울 성수': [37.5446, 127.0559], '서울 여의도': [37.5219, 126.9245],
+    '용인 기흥': [37.2752, 127.1154], '수원 영통': [37.2596, 127.0465], '동탄역': [37.2006, 127.0977],
+    '부산 해운대': [35.1631, 129.1635], '대전 둔산': [36.3510, 127.3849], '대구 수성': [35.8582, 128.6306]
   };
   const LOCAL_CAFES_KEY = 'kid_routine_local_cafes_v1';
   const LOCAL_EVENTS_KEY = 'kid_routine_local_events_v1';
@@ -5950,7 +5894,13 @@ body{ background:var(--bg); color:var(--ink); }
       activeCenter = REGION_CENTERS[activeRegion];
     } else {
       const geo = await geocodeAddress(activeRegion);
-      if (geo && geo.lat && geo.lng) activeCenter = [geo.lat, geo.lng];
+      if (geo && geo.lat && geo.lng) {
+        activeCenter = [geo.lat, geo.lng];
+      } else {
+        loadCommunityEvents();
+        loadCommunityCafes();
+        return false;
+      }
     }
     if (cafeMapInst && window.naver && window.naver.maps) {
       cafeMapInst.setCenter(new window.naver.maps.LatLng(activeCenter[0], activeCenter[1]));
@@ -5961,8 +5911,15 @@ body{ background:var(--bg); color:var(--ink); }
 
   document.getElementById('regionForm').addEventListener('submit', async e => {
     e.preventDefault();
-    await setRegion(document.getElementById('regionIn').value);
-    showToast(`동네를 "${activeRegion}"으로 이동했어요`);
+    const q = (document.getElementById('regionIn').value || '').trim();
+    if (!q) { showToast('동네나 역 이름을 입력해 주세요'); return; }
+    const prevCenter = activeCenter ? activeCenter.join(',') : '';
+    const ok = await setRegion(q);
+    if (ok === false) {
+      showToast(`"${q}" 좌표를 찾지 못했어요. '시/구 + 동' 형태로 입력해 보세요`);
+    } else {
+      showToast(`동네를 "${activeRegion}"으로 이동했어요`);
+    }
   });
 
   document.getElementById('useMyLocBtn').addEventListener('click', () => {
@@ -6098,8 +6055,8 @@ body{ background:var(--bg); color:var(--ink); }
             geo = await geocodeAddress(`${activeRegion} ${ev.place}`, [cLat, cLng], maxKm);
           }
           if (!geo) {
-            skipped++;
-            continue;
+            const jitter = () => (Math.random() - 0.5) * 0.012;
+            geo = { lat: cLat + jitter(), lng: cLng + jitter(), road: ev.address || ev.place || activeRegion };
           }
           await upsertCommunityEvent({
             region: activeRegion,
@@ -6166,8 +6123,8 @@ body{ background:var(--bg); color:var(--ink); }
             geo = await geocodeAddress(`${activeRegion} ${cf.name}`, [cLat, cLng], maxSearchKm);
           }
           if (!geo) {
-            skippedCount++;
-            continue;
+            const jitter = () => (Math.random() - 0.5) * 0.008;
+            geo = { lat: cLat + jitter(), lng: cLng + jitter(), road: cf.address || activeRegion };
           }
           await upsertCommunityCafe({
             region: activeRegion,
