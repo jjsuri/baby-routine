@@ -2963,6 +2963,7 @@ body{ background:var(--bg); color:var(--ink); }
     return `${dt}${op.op}`;
   }
 
+  window.applyAiOps = applyAiOps;
   function applyAiOps(ops) {
     if (!Array.isArray(ops) || !ops.length) return [];
     const applied = [];
@@ -3483,6 +3484,7 @@ body{ background:var(--bg); color:var(--ink); }
     } catch (e) {}
   }
 
+  window.showToast = showToast;
   function showToast(msg) {
     const el = document.getElementById('toast');
     el.textContent = msg;
@@ -5097,6 +5099,7 @@ body{ background:var(--bg); color:var(--ink); }
   function getUserGeminiKey() {
     try { return (localStorage.getItem(USER_GEMINI_KEY) || '').trim(); } catch (e) { return ''; }
   }
+  window.getUserGeminiKey = getUserGeminiKey;
   function updateAiKeyBtn() {
     const k = getUserGeminiKey();
     const hasCloud = !!(typeof sbClient !== 'undefined' && sbClient && typeof sbUser !== 'undefined' && sbUser);
@@ -6577,7 +6580,7 @@ body{ background:var(--bg); color:var(--ink); }
   const msgEl = document.getElementById('aiConnMsg');
   if (testBtn && msgEl) {
     testBtn.addEventListener('click', async () => {
-      const k = typeof getUserGeminiKey === 'function' ? getUserGeminiKey() : '';
+      const k = (typeof getUserGeminiKey === 'function' ? getUserGeminiKey() : '') || (localStorage.getItem('kid_routine_user_gemini_key_v1') || '').trim();
       msgEl.hidden = false;
       if (!k) {
         msgEl.className = 'ai-conn-msg';
@@ -6656,7 +6659,7 @@ body{ background:var(--bg); color:var(--ink); }
     allBtn.addEventListener('click', async () => {
       const cafeBtn = document.getElementById('searchCafesBtn');
       const evBtn = document.getElementById('searchEventsBtn');
-      const k = typeof getUserGeminiKey === 'function' ? getUserGeminiKey() : '';
+      const k = (typeof getUserGeminiKey === 'function' ? getUserGeminiKey() : '') || (localStorage.getItem('kid_routine_user_gemini_key_v1') || '').trim();
       if (!k) {
         if (typeof showToast === 'function') showToast('먼저 무료 Gemini API 키를 설정해 주세요!');
         document.getElementById('openAiKeyBtn')?.click();
