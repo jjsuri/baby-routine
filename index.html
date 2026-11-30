@@ -1470,6 +1470,69 @@ body{ background:var(--bg); color:var(--ink); }
 .omap-foot{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
 .pin-flash{ outline:2px solid var(--brand); outline-offset:2px; border-radius:14px; transition:outline-color .3s; }
 
+
+/* === HaruAgi 3.1 — Outing UI Fixes & Engaging Parallel Search Loader === */
+.omap-title-wrap{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; width:100%;
+}
+.omap-title-wrap h2{ margin:0; font-size:16.5px; line-height:1.35; word-break:keep-all; flex:1 1 auto; min-width:0; }
+.omap-title-wrap .badge{ white-space:nowrap; flex:none; }
+.outing-chips-scroll{
+  -webkit-mask-image:linear-gradient(90deg, #000 90%, transparent 100%);
+  mask-image:linear-gradient(90deg, #000 90%, transparent 100%);
+  padding-right:18px;
+}
+.outing-locbar{ gap:10px; }
+.outing-top-flex{ gap:10px; }
+.outing-all-btn{ cursor:pointer; transition:transform .15s, opacity .15s; }
+.outing-all-btn:disabled{ opacity:.85; cursor:wait; }
+.outing-all-btn .spin{
+  width:16px; height:16px; border:2.2px solid rgba(255,255,255,.35); border-top-color:#fff;
+  border-radius:50%; animation:haruSpin .75s linear infinite; flex:none;
+}
+@keyframes haruSpin{ to{ transform:rotate(360deg); } }
+
+/* Rich Progress Panel during Search */
+.outing-progress{
+  display:flex; flex-direction:column; gap:9px;
+  background:var(--warm); border:1.5px solid color-mix(in srgb, var(--brand) 32%, var(--line));
+  border-radius:14px; padding:12px 14px;
+}
+.oprog-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.oprog-title{ display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:800; color:var(--ink); }
+.oprog-dot{
+  width:10px; height:10px; border-radius:50%; background:var(--brand);
+  box-shadow:0 0 0 0 rgba(217,93,78,.5); animation:haruPulse 1.3s ease-out infinite; flex:none;
+}
+@keyframes haruPulse{
+  0%{ box-shadow:0 0 0 0 rgba(217,93,78,.55); }
+  70%{ box-shadow:0 0 0 8px rgba(217,93,78,0); }
+  100%{ box-shadow:0 0 0 0 rgba(217,93,78,0); }
+}
+.oprog-time{ font-size:11.5px; font-weight:800; color:var(--brand-ink); font-variant-numeric:tabular-nums; }
+.oprog-bar-bg{ height:6px; border-radius:999px; background:var(--line); overflow:hidden; }
+.oprog-bar-fill{
+  height:100%; width:12%; border-radius:999px;
+  background:linear-gradient(90deg, var(--brand) 0%, #F07B6D 100%);
+  transition:width .4s ease;
+}
+.oprog-steps{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.oprog-step{
+  display:flex; align-items:center; gap:6px; padding:7px 9px; border-radius:10px;
+  background:var(--card); border:1px solid var(--line); font-size:12px; font-weight:700; color:var(--muted);
+}
+.oprog-step.done{ border-color:#86EFAC; background:#ECFDF5; color:#065F46; }
+.oprog-step.err{ border-color:#FECACA; background:#FEF2F2; color:#991B1B; }
+.oprog-tip{ font-size:11.5px; color:var(--muted); font-weight:600; }
+
+/* Shimmer Skeleton when loading lists */
+.outing-skel{
+  height:68px; border-radius:14px; border:1px solid var(--line);
+  background:linear-gradient(90deg, var(--soft) 25%, var(--card) 50%, var(--soft) 75%);
+  background-size:200% 100%; animation:haruShimmer 1.3s infinite;
+}
+@keyframes haruShimmer{ 0%{ background-position:200% 0; } 100%{ background-position:-200% 0; } }
+
 </style>
 </head>
 <body>
@@ -5469,7 +5532,7 @@ body{ background:var(--bg); color:var(--ink); }
         center,
         zoom: 14,
         zoomControl: true,
-        zoomControlOptions: { position: window.naver.maps.Position.TOP_RIGHT }
+        zoomControlOptions: { position: window.naver.maps.Position.TOP_LEFT }
       });
       naverInfoWin = new window.naver.maps.InfoWindow({ borderWidth: 1, borderColor: '#D8E0DC', backgroundColor: '#FFFFFF' });
     } else {
@@ -6652,7 +6715,7 @@ body{ background:var(--bg); color:var(--ink); }
     });
   }
 
-  // One-Click Parallel Search ("주변 나들이 한 번에 찾기")
+  // One-Click Parallel Search with Engaging Live Progress
   const allBtn = document.getElementById('searchAllOutingBtn');
   const statusEl = document.getElementById('outingSearchStatus');
   if (allBtn) {
@@ -6665,32 +6728,99 @@ body{ background:var(--bg); color:var(--ink); }
         document.getElementById('openAiKeyBtn')?.click();
         return;
       }
+
       allBtn.disabled = true;
       const origHtml = allBtn.innerHTML;
-      allBtn.innerHTML = '<span>카페 · 행사 동시 검색 중…</span>';
+      allBtn.innerHTML = '<span class="spin" aria-hidden="true"></span><span>나들이 정보 찾는 중…</span>';
+
+      const tips = [
+        '실시간 웹 검색으로 아기의자·수유실 정보를 확인하고 있어요…',
+        '아기 월령에 딱 맞는 체험·전시·공연을 고르고 있어요…',
+        '도로명 주소를 찾아 지도에 핀을 찍는 중이에요…',
+        '거의 다 됐어요! 곧 주변 추천 장소가 나타나요…'
+      ];
+      let sec = 0, tipIdx = 0, doneCount = 0;
       if (statusEl) {
         statusEl.hidden = false;
-        statusEl.className = 'outing-search-status';
-        statusEl.textContent = '주변 아기동반 카페와 맞춤 행사를 병렬로 찾고 있어요…';
+        statusEl.className = 'outing-progress';
+        statusEl.innerHTML = `
+          <div class="oprog-top">
+            <span class="oprog-title"><span class="oprog-dot"></span><span id="oprogHead">카페와 행사를 동시에 찾고 있어요</span></span>
+            <span class="oprog-time" id="oprogTime">0초</span>
+          </div>
+          <div class="oprog-bar-bg"><div class="oprog-bar-fill" id="oprogFill" style="width:15%"></div></div>
+          <div class="oprog-steps">
+            <div class="oprog-step" id="oprogCafe">⏳ 카페 검색 중…</div>
+            <div class="oprog-step" id="oprogEv">⏳ 행사 검색 중…</div>
+          </div>
+          <div class="oprog-tip" id="oprogTip">${tips[0]}</div>
+        `;
       }
+
+      const timer = setInterval(() => {
+        sec++;
+        const tEl = document.getElementById('oprogTime');
+        const fill = document.getElementById('oprogFill');
+        const tipEl = document.getElementById('oprogTip');
+        if (tEl) tEl.textContent = sec + '초';
+        if (fill && doneCount < 2) {
+          const pct = Math.min(88, 18 + sec * 6 + doneCount * 30);
+          fill.style.width = pct + '%';
+        }
+        if (sec % 3 === 0 && tipEl) {
+          tipIdx = (tipIdx + 1) % tips.length;
+          tipEl.textContent = tips[tipIdx];
+        }
+      }, 1000);
+
+      const markStep = (id, label, ok) => {
+        doneCount++;
+        const el = document.getElementById(id);
+        const fill = document.getElementById('oprogFill');
+        if (el) {
+          el.className = 'oprog-step ' + (ok ? 'done' : 'err');
+          el.textContent = (ok ? '✓ ' : '! ') + label;
+        }
+        if (fill) fill.style.width = (doneCount >= 2 ? '100%' : '62%');
+      };
+
       const runCafe = () => new Promise(res => {
-        if (!cafeBtn) return res('skip');
+        if (!cafeBtn) { markStep('oprogCafe', '카페 건너뜀', true); return res('skip'); }
         cafeBtn.click();
-        const t = setInterval(() => { if (!cafeBtn.disabled) { clearInterval(t); res('done'); } }, 250);
-        setTimeout(() => { clearInterval(t); res('timeout'); }, 25000);
+        const t = setInterval(() => {
+          if (!cafeBtn.disabled) {
+            clearInterval(t);
+            markStep('oprogCafe', '카페 검색 완료', true);
+            res('done');
+          }
+        }, 250);
+        setTimeout(() => { clearInterval(t); markStep('oprogCafe', '카페 시간 초과', false); res('timeout'); }, 28000);
       });
+
       const runEv = () => new Promise(res => {
-        if (!evBtn) return res('skip');
+        if (!evBtn) { markStep('oprogEv', '행사 건너뜀', true); return res('skip'); }
         evBtn.click();
-        const t = setInterval(() => { if (!evBtn.disabled) { clearInterval(t); res('done'); } }, 250);
-        setTimeout(() => { clearInterval(t); res('timeout'); }, 25000);
+        const t = setInterval(() => {
+          if (!evBtn.disabled) {
+            clearInterval(t);
+            markStep('oprogEv', '행사 검색 완료', true);
+            res('done');
+          }
+        }, 250);
+        setTimeout(() => { clearInterval(t); markStep('oprogEv', '행사 시간 초과', false); res('timeout'); }, 28000);
       });
+
       await Promise.allSettled([runCafe(), runEv()]);
+      clearInterval(timer);
+
       allBtn.disabled = false;
       allBtn.innerHTML = origHtml;
+
+      const cCnt = document.getElementById('cntCafe')?.textContent || '0';
+      const eCnt = document.getElementById('cntEvent')?.textContent || '0';
       if (statusEl) {
         statusEl.className = 'outing-search-status ok';
-        statusEl.textContent = '주변 카페와 행사 검색을 마쳤어요! 지도 핀을 눌러 위치를 확인해 보세요.';
+        statusEl.textContent = `찾기 완료! (${sec}초 소요) — 카페 ${cCnt}곳 · 행사 ${eCnt}건을 지도에 표시했어요.`;
       }
       if (typeof window.refreshOutingMap === 'function') window.refreshOutingMap();
     });
