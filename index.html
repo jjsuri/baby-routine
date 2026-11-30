@@ -1335,6 +1335,88 @@ body{ background:var(--bg); color:var(--ink); }
 .ai-ex span{ font-size:12px; font-weight:700; color:var(--ink); line-height:1.25; }
 .ai-guide-tip{ font-size:11.5px; color:var(--muted); line-height:1.45; }
 
+
+/* === HaruAgi 2.2 — Outing Tab UX Overhaul (Task-First + Mobile Map + Clean Korean Copy) === */
+.sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0; }
+.outing-locbar{
+  background:var(--card); border:1px solid var(--line); border-radius:18px;
+  padding:12px 14px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:10px;
+}
+.outing-search{
+  display:flex; align-items:center; gap:6px;
+  background:var(--soft); border:1.5px solid var(--line); border-radius:14px;
+  padding:4px 4px 4px 10px; min-height:46px;
+  transition:border-color .15s, background .15s;
+}
+.outing-search:focus-within{ border-color:var(--brand); background:var(--card); }
+.os-pin{ display:inline-flex; align-items:center; flex:none; }
+.os-in{
+  border:none; background:transparent; outline:none; flex:1 1 auto; min-width:0;
+  font-size:14px; font-weight:700; color:var(--ink); padding:6px 4px;
+}
+.os-gps{
+  display:inline-flex; align-items:center; gap:4px; border:1px solid var(--line);
+  background:var(--card); color:var(--ink); border-radius:10px;
+  padding:0 10px; min-height:36px; font-size:12px; font-weight:700; cursor:pointer; flex:none;
+}
+.os-apply{ min-height:36px; padding:0 14px; border-radius:10px; flex:none; }
+.outing-chips-scroll{
+  display:flex; gap:6px; overflow-x:auto; padding-bottom:2px;
+  -webkit-overflow-scrolling:touch; scrollbar-width:none;
+}
+.outing-chips-scroll::-webkit-scrollbar{ display:none; }
+.outing-chips-scroll .regchip{ flex:none; min-height:34px; padding:0 12px; font-size:12.5px; }
+
+/* Mobile Segmented Switcher (Cafe Map vs Events) */
+.outing-seg{
+  display:grid; grid-template-columns:1fr 1fr; gap:4px;
+  background:var(--soft); border:1px solid var(--line); padding:4px; border-radius:14px;
+}
+.oseg-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  border:none; background:transparent; color:var(--muted); border-radius:10px;
+  min-height:42px; font-size:13.5px; font-weight:800; cursor:pointer;
+  transition:background .15s, color .15s, box-shadow .15s;
+}
+.oseg-btn[aria-selected="true"]{
+  background:var(--card); color:var(--ink); box-shadow:0 2px 8px rgba(27,36,59,.08);
+}
+.oseg-btn[aria-selected="true"] svg{ color:var(--brand); }
+
+.outing-grid{ display:grid; grid-template-columns:1fr; gap:16px; }
+@media (max-width:959px){
+  .outing-grid[data-view="cafe"] .outing-event{ display:none; }
+  .outing-grid[data-view="event"] .outing-cafe{ display:none; }
+}
+@media (min-width:960px){
+  .outing-seg{ display:none; }
+  .outing-grid{ grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); align-items:start; }
+}
+
+.osec-head{
+  display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.osec-acts{ display:inline-flex; gap:6px; flex-wrap:wrap; }
+.osec-acts .btn, .osec-head > .btn{ min-height:38px; padding:0 13px; }
+.ofilter-bar{ display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+.outing-map{
+  height:310px !important; border-radius:16px !important; overflow:hidden;
+  border:1px solid var(--line) !important; margin-bottom:12px;
+}
+.outing-addform{
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;
+  background:var(--soft); border:1px solid var(--line); border-radius:14px;
+  padding:12px; margin-bottom:12px;
+}
+.oaf-title{ grid-column:1/-1; font-size:13px; font-weight:800; color:var(--ink); margin-bottom:2px; }
+@media (max-width:520px){
+  .outing-addform{ grid-template-columns:1fr; }
+  .outing-addform select, .outing-addform input{ min-height:44px; }
+  .os-gps span{ display:none; }
+}
+.outing-empty{ text-align:center; color:var(--muted); font-size:13px; line-height:1.55; padding:16px 8px; margin:0; }
+
 </style>
 </head>
 <body>
@@ -1586,15 +1668,86 @@ body{ background:var(--bg); color:var(--ink); }
 
   <!-- ③ 나들이 탭 (동네 행사 + 분좋카 공유 지도) -->
   <div class="tabpane" id="pane-outing" data-pane="outing" hidden>
-    <section class="cardsec" aria-labelledby="regH">
-      <div class="regbar">
-        <h2 id="regH">우리 동네 나들이 · 행사</h2>
-        <form class="regform" id="regionForm">
-          <input class="field" id="regionIn" placeholder="동네·주소 입력 (예: 화성 동탄, 동탄역)" maxlength="40" value="화성 동탄">
-          <button type="button" class="btn sm" id="useMyLocBtn" title="현재 GPS 위치로 동네 설정">📍 내 위치</button>
-          <button type="submit" class="btn pri sm">적용</button>
-        </form>
-        <div class="regchips" id="regionChips">
+  <!-- 1. 컴팩트 위치 검색 바 (Airbnb/지도 앱 스타일) -->
+  <section class="outing-locbar" aria-labelledby="regH">
+    <h2 id="regH" class="sr-only">우리 동네 나들이 위치 설정</h2>
+    <form class="outing-search" id="regionForm">
+      <span class="os-pin" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
+      </span>
+      <input class="os-in" id="regionIn" placeholder="동네나 역 이름으로 검색 (예: 화성 동탄)" maxlength="40" value="화성 동탄" aria-label="동네 또는 주소 입력">
+      <button type="button" class="os-gps" id="useMyLocBtn" title="현재 GPS 위치로 동네 설정" aria-label="현재 위치로 설정">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+        <span>내 위치</span>
+      </button>
+      <button type="submit" class="btn pri sm os-apply">변경</button>
+    </form>
+    <div class="outing-chips-scroll" id="regionChips" role="group" aria-label="자주 찾는 동네">
+      <button type="button" class="regchip" data-reg="화성 동탄" aria-pressed="true">화성 동탄</button>
+      <button type="button" class="regchip" data-reg="수원 광교" aria-pressed="false">수원 광교</button>
+      <button type="button" class="regchip" data-reg="용인 수지" aria-pressed="false">용인 수지</button>
+      <button type="button" class="regchip" data-reg="성남 분당" aria-pressed="false">성남 분당</button>
+      <button type="button" class="regchip" data-reg="서울 잠실" aria-pressed="false">서울 잠실</button>
+    </div>
+  </section>
+
+  <!-- 2. 모바일 세그먼트 전환 (아기동반 카페 지도 <-> 우리 동네 행사) -->
+  <div class="outing-seg" id="outingSeg" role="tablist" aria-label="나들이 보기 전환">
+    <button type="button" role="tab" class="oseg-btn" data-oseg="cafe" aria-selected="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>
+      <span>아기동반 카페 · 지도</span>
+    </button>
+    <button type="button" role="tab" class="oseg-btn" data-oseg="event" aria-selected="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+      <span>우리 동네 행사</span>
+    </button>
+  </div>
+
+  <!-- 3. 2컬럼 그리드 (데스크톱: 카페 지도 + 행사 나란히 / 모바일: 선택 탭 즉시 노출) -->
+  <div class="outing-grid" id="outingGrid" data-view="cafe">
+    <!-- 아기동반 카페 지도 섹션 -->
+    <section class="cardsec outing-sec outing-cafe" aria-labelledby="cafeH">
+      <div class="osec-head">
+        <div>
+          <h2 id="cafeH"><span id="cafeRegLabel">화성 동탄</span> 아기동반 카페 <span class="badge">가족 공유</span></h2>
+          <p class="sub">아기의자·수유실·기갈대 여부를 눌러 최신 정보로 함께 업데이트해요.</p>
+        </div>
+        <div class="osec-acts">
+          <button type="button" class="btn pri sm" id="searchCafesBtn">주변 카페 찾기</button>
+          <button type="button" class="btn sm" id="toggleAddCafeBtn">+ 장소 추가</button>
+        </div>
+      </div>
+
+      <div class="ofilter-bar">
+        <div class="radrow" id="radiusChips" role="group" aria-label="카페 검색 반경">
+          <span class="radlbl">반경</span>
+          <button type="button" class="regchip" data-rad="1" aria-pressed="false">1km</button>
+          <button type="button" class="regchip" data-rad="3" aria-pressed="true">3km</button>
+          <button type="button" class="regchip" data-rad="5" aria-pressed="false">5km</button>
+          <button type="button" class="regchip" data-rad="10" aria-pressed="false">10km</button>
+        </div>
+        <div class="radrow" id="cafeAmenityFilter" role="group" aria-label="편의시설 필터">
+          <span class="radlbl">편의</span>
+          <button type="button" class="regchip" data-amf="all" aria-pressed="true">전체</button>
+          <button type="button" class="regchip" data-amf="chair" aria-pressed="false">아기의자</button>
+          <button type="button" class="regchip" data-amf="nurse" aria-pressed="false">수유실</button>
+          <button type="button" class="regchip" data-amf="diaper" aria-pressed="false">기갈대</button>
+        </div>
+      </div>
+
+      <div class="mapwrap outing-map" id="cafeMap"></div>
+
+      <form class="cafeform outing-addform" id="addCafeForm" hidden>
+        <div class="oaf-title">새 아기동반 장소 추가</div>
+        <label class="sfield" style="grid-column:1/-1"><span class="sflbl">장소 이름 (필수)</span><input class="field" id="cfNameIn" placeholder="예: 동탄 호수공원 카페" maxlength="30" required></label>
+        <label class="sfield" style="grid-column:1/-1"><span class="sflbl">위치 · 주소</span><input class="field" id="cfAddrIn" placeholder="예: 동탄 호수공원 앞" maxlength="60"></label>
+        <label class="sfield"><span class="sflbl">아기의자</span><select class="field" id="cfChairIn" aria-label="아기의자"><option value="?">미확인</option><option value="O">있음</option><option value="X">없음</option></select></label>
+        <label class="sfield"><span class="sflbl">수유실</span><select class="field" id="cfNurseIn" aria-label="수유실"><option value="?">미확인</option><option value="O">있음</option><option value="X">없음</option></select></label>
+        <label class="sfield"><span class="sflbl">기갈대</span><select class="field" id="cfDiaperIn" aria-label="기갈대"><option value="?">미확인</option><option value="O">있음</option><option value="X">없음</option></select></label>
+        <label class="sfield" style="grid-column:1/-1"><span class="sflbl">한 줄 팁</span><input class="field" id="cfNoteIn" placeholder="예: 유모차 진입이 편하고 주차가 넉넉해요" maxlength="60"></label>
+        <button type="submit" class="btn pri sm" style="grid-column:1/-1;min-height:44px">장소 저장하기</button>
+      </form>
+      <div class="regchips" id="regionChips">
           <button type="button" class="regchip" data-reg="화성 동탄" aria-pressed="true">화성 동탄</button>
           <button type="button" class="regchip" data-reg="수원 광교" aria-pressed="false">수원 광교</button>
           <button type="button" class="regchip" data-reg="용인 수지" aria-pressed="false">용인 수지</button>
@@ -1656,8 +1809,31 @@ body{ background:var(--bg); color:var(--ink); }
       </form>
 
       <ul class="cafelist" id="cafeList"></ul>
+    
     </section>
-  </div><!-- /pane-outing -->
+
+    <!-- 우리 동네 맞춤 행사 섹션 -->
+    <section class="cardsec outing-sec outing-event" aria-labelledby="evH">
+      <div class="osec-head">
+        <div>
+          <h2 id="evH"><span id="evRegLabel">화성 동탄</span> 맞춤 행사 <span class="badge" id="evAgeBadge">월령 맞춤</span></h2>
+          <p class="sub">오늘 참여할 수 있는 아기·가족 행사를 가까운 순으로 정리했어요.</p>
+        </div>
+        <button type="button" class="btn pri sm" id="searchEventsBtn">주변 행사 찾기</button>
+      </div>
+      <div class="radrow" id="eventRadiusChips" role="group" aria-label="행사 검색 반경">
+        <span class="radlbl">반경</span>
+        <button type="button" class="regchip" data-evrad="5" aria-pressed="false">5km</button>
+        <button type="button" class="regchip" data-evrad="10" aria-pressed="true">10km</button>
+        <button type="button" class="regchip" data-evrad="20" aria-pressed="false">20km</button>
+        <button type="button" class="regchip" data-evrad="30" aria-pressed="false">30km</button>
+      </div>
+      <ul class="evlist" id="eventList">
+        <li class="evitem"><p class="outing-empty">아직 불러온 행사가 없어요. 위 <strong>주변 행사 찾기</strong>를 누르면 지금 갈 수 있는 가족 행사를 찾아드려요.</p></li>
+      </ul>
+    </section>
+  </div>
+</div><!-- /pane-outing -->
 
   <!-- ③ 통계 탭 -->
   <div class="tabpane" id="pane-stats" data-pane="stats" hidden>
@@ -6328,6 +6504,53 @@ body{ background:var(--bg); color:var(--ink); }
   }
 
   setTimeout(() => { if (typeof updateAiKeyBtn === 'function') updateAiKeyBtn(); }, 200);
+})();
+</script>
+
+
+<script>
+/* HaruAgi 2.2 — Outing Segmented View + Cafe Amenity Filter */
+(() => {
+  const seg = document.getElementById('outingSeg');
+  const grid = document.getElementById('outingGrid');
+  if (seg && grid) {
+    seg.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-oseg]');
+      if (!btn) return;
+      const view = btn.getAttribute('data-oseg');
+      grid.setAttribute('data-view', view);
+      seg.querySelectorAll('[data-oseg]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+      if (view === 'cafe') {
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 80);
+      }
+    });
+  }
+
+  // Cafe amenity quick filter (아기의자 / 수유실 / 기갈대)
+  const amf = document.getElementById('cafeAmenityFilter');
+  if (amf) {
+    let activeAmf = 'all';
+    const applyFilter = () => {
+      const items = [...document.querySelectorAll('#cafeList > li')];
+      items.forEach(li => {
+        if (activeAmf === 'all') { li.style.display = ''; return; }
+        const txt = li.textContent || '';
+        const ok = (activeAmf === 'chair' && /아기의자\s*(O|있음|✓)/.test(txt))
+                || (activeAmf === 'nurse' && /수유실\s*(O|있음|✓)/.test(txt))
+                || (activeAmf === 'diaper' && /기갈대\s*(O|있음|✓)/.test(txt));
+        li.style.display = ok ? '' : 'none';
+      });
+    };
+    amf.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-amf]');
+      if (!btn) return;
+      activeAmf = btn.getAttribute('data-amf');
+      amf.querySelectorAll('[data-amf]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      applyFilter();
+    });
+    const cl = document.getElementById('cafeList');
+    if (cl) new MutationObserver(applyFilter).observe(cl, { childList: true, subtree: true });
+  }
 })();
 </script>
 
