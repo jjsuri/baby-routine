@@ -1417,6 +1417,59 @@ body{ background:var(--bg); color:var(--ink); }
 }
 .outing-empty{ text-align:center; color:var(--muted); font-size:13px; line-height:1.55; padding:16px 8px; margin:0; }
 
+
+/* === HaruAgi 3.0 — Unified Outing Map + Parallel Search + 2-Col Desktop === */
+.outing-top-flex{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.outing-top-flex .outing-search{ flex:1 1 280px; }
+.outing-all-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:46px; padding:0 18px; border-radius:14px; font-size:14px; font-weight:800;
+  background:#B84234 !important; border-color:#B84234 !important; color:#FFFFFF !important;
+  box-shadow:0 6px 16px rgba(184,66,52,.22); flex:none;
+}
+@media (max-width:640px){ .outing-all-btn{ width:100%; } }
+.outing-sub-controls{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+}
+.outing-search-status{
+  font-size:12.5px; font-weight:700; padding:8px 12px; border-radius:10px;
+  background:var(--soft); color:var(--ink); border:1px solid var(--line);
+}
+.outing-search-status.ok{ background:#ECFDF5; color:#065F46; border-color:#A7F3D0; }
+
+.outing-unified-grid{ display:grid; grid-template-columns:1fr; gap:16px; }
+@media (min-width:960px){
+  .outing-unified-grid{ grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr); align-items:start; }
+  .outing-map-card{ position:sticky; top:16px; }
+}
+.outing-lists-col{ display:flex; flex-direction:column; gap:16px; min-width:0; }
+.outing-unified-grid[data-filter="cafe"] .outing-event{ display:none; }
+.outing-unified-grid[data-filter="event"] .outing-cafe{ display:none; }
+
+.omap-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.omap-title-wrap{ display:inline-flex; align-items:center; gap:8px; }
+.omap-title-wrap h2{ margin:0; font-size:17px; }
+.omap-legend{
+  display:inline-flex; gap:4px; background:var(--soft); padding:3px;
+  border-radius:12px; border:1px solid var(--line);
+}
+.otype-btn{
+  display:inline-flex; align-items:center; gap:5px; border:none; background:transparent;
+  color:var(--muted); border-radius:9px; padding:0 10px; min-height:34px;
+  font-size:12px; font-weight:800; cursor:pointer;
+}
+.otype-btn em{ font-style:normal; opacity:.8; font-variant-numeric:tabular-nums; }
+.otype-btn[aria-selected="true"]{
+  background:var(--card); color:var(--ink); box-shadow:0 1px 4px rgba(27,36,59,.10);
+}
+.pin-dot{ width:8px; height:8px; border-radius:50%; display:inline-block; flex:none; }
+.pin-dot.cafe{ background:#D95D4E; }
+.pin-dot.event{ background:#1B243B; }
+:root[data-theme="dark"] .pin-dot.event{ background:#8A9AF5; }
+
+.omap-foot{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.pin-flash{ outline:2px solid var(--brand); outline-offset:2px; border-radius:14px; transition:outline-color .3s; }
+
 </style>
 </head>
 <body>
@@ -1668,75 +1721,75 @@ body{ background:var(--bg); color:var(--ink); }
 
   <!-- ③ 나들이 탭 (동네 행사 + 분좋카 공유 지도) -->
   <div class="tabpane" id="pane-outing" data-pane="outing" hidden>
-  <!-- 1. 컴팩트 위치 검색 바 -->
+  <!-- 1. 위치 검색 + 통합 반경 + 한 번에 찾기 액션 바 -->
   <section class="outing-locbar" aria-labelledby="regH">
-    <h2 id="regH" class="sr-only">우리 동네 나들이 위치 설정</h2>
-    <form class="outing-search" id="regionForm">
-      <span class="os-pin" aria-hidden="true">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
-      </span>
-      <input class="os-in" id="regionIn" placeholder="동네나 역 이름 입력 (예: 용인 수지, 판교역)" maxlength="40" value="화성 동탄" aria-label="동네 또는 주소 입력">
-      <button type="button" class="os-gps" id="useMyLocBtn" title="현재 GPS 위치로 동네 설정" aria-label="현재 위치로 설정">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-        <span>내 위치</span>
+    <h2 id="regH" class="sr-only">우리 동네 나들이 통합 검색</h2>
+    <div class="outing-top-flex">
+      <form class="outing-search" id="regionForm">
+        <span class="os-pin" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
+        </span>
+        <input class="os-in" id="regionIn" placeholder="동네나 역 이름 입력 (예: 화성 동탄, 판교역)" maxlength="40" value="화성 동탄" aria-label="동네 또는 주소 입력">
+        <button type="button" class="os-gps" id="useMyLocBtn" title="현재 GPS 위치로 동네 설정" aria-label="현재 위치로 설정">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+          <span>내 위치</span>
+        </button>
+        <button type="submit" class="btn pri sm os-apply">이동</button>
+      </form>
+      <button type="button" class="btn pri outing-all-btn" id="searchAllOutingBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>주변 나들이 한 번에 찾기</span>
       </button>
-      <button type="submit" class="btn pri sm os-apply">이동</button>
-    </form>
-    <div class="outing-chips-scroll" id="regionChips" role="group" aria-label="자주 찾는 동네">
-      <button type="button" class="regchip" data-reg="화성 동탄" aria-pressed="true">화성 동탄</button>
-      <button type="button" class="regchip" data-reg="수원 광교" aria-pressed="false">수원 광교</button>
-      <button type="button" class="regchip" data-reg="용인 수지" aria-pressed="false">용인 수지</button>
-      <button type="button" class="regchip" data-reg="성남 분당" aria-pressed="false">성남 분당</button>
-      <button type="button" class="regchip" data-reg="서울 잠실" aria-pressed="false">서울 잠실</button>
-      <button type="button" class="regchip" data-reg="인천 송도" aria-pressed="false">인천 송도</button>
     </div>
+
+    <div class="outing-sub-controls">
+      <div class="outing-chips-scroll" id="regionChips" role="group" aria-label="자주 찾는 동네">
+        <button type="button" class="regchip" data-reg="화성 동탄" aria-pressed="true">화성 동탄</button>
+        <button type="button" class="regchip" data-reg="수원 광교" aria-pressed="false">수원 광교</button>
+        <button type="button" class="regchip" data-reg="용인 수지" aria-pressed="false">용인 수지</button>
+        <button type="button" class="regchip" data-reg="성남 분당" aria-pressed="false">성남 분당</button>
+        <button type="button" class="regchip" data-reg="서울 잠실" aria-pressed="false">서울 잠실</button>
+        <button type="button" class="regchip" data-reg="인천 송도" aria-pressed="false">인천 송도</button>
+      </div>
+      <div class="radrow" id="unifiedRadiusChips" role="group" aria-label="통합 검색 반경">
+        <span class="radlbl">반경</span>
+        <button type="button" class="regchip" data-urad="3" aria-pressed="false">3km</button>
+        <button type="button" class="regchip" data-urad="5" aria-pressed="true">5km</button>
+        <button type="button" class="regchip" data-urad="10" aria-pressed="false">10km</button>
+        <button type="button" class="regchip" data-urad="20" aria-pressed="false">20km</button>
+      </div>
+    </div>
+    <div class="outing-search-status" id="outingSearchStatus" hidden></div>
   </section>
 
-  <!-- 2. 모바일 세그먼트 전환 (아기동반 카페 지도 <-> 우리 동네 행사) -->
-  <div class="outing-seg" id="outingSeg" role="tablist" aria-label="나들이 보기 전환">
-    <button type="button" role="tab" class="oseg-btn" data-oseg="cafe" aria-selected="true">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>
-      <span>아기동반 카페 · 지도</span>
-    </button>
-    <button type="button" role="tab" class="oseg-btn" data-oseg="event" aria-selected="false">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-      <span>우리 동네 행사</span>
-    </button>
-  </div>
-
-  <!-- 3. 2컬럼 그리드 (데스크톱: 카페 지도 + 행사 나란히 / 모바일: 선택 탭 즉시 노출) -->
-  <div class="outing-grid" id="outingGrid" data-view="cafe">
-    <!-- 아기동반 카페 지도 섹션 -->
-    <section class="cardsec outing-sec outing-cafe" aria-labelledby="cafeH">
-      <div class="osec-head">
-        <div>
-          <h2 id="cafeH"><span id="cafeRegLabel">화성 동탄</span> 아기동반 카페 <span class="badge">가족 공유</span></h2>
-          <p class="sub">아기의자·수유실·기갈대 여부를 눌러 최신 정보로 함께 업데이트해요.</p>
+  <!-- 2. 통합 지도 + 통합 리스트 2컬럼 레이아웃 -->
+  <div class="outing-unified-grid" id="outingGrid" data-filter="all">
+    <!-- 좌측(모바일 상단): 통합 지도 카드 -->
+    <section class="cardsec outing-map-card" aria-label="통합 나들이 지도">
+      <div class="omap-head">
+        <div class="omap-title-wrap">
+          <h2><span id="cafeRegLabel">화성 동탄</span> 나들이 지도</h2>
+          <span class="badge" id="evAgeBadge">월령 맞춤</span>
         </div>
-        <div class="osec-acts">
-          <button type="button" class="btn pri sm" id="searchCafesBtn">주변 카페 찾기</button>
-          <button type="button" class="btn sm" id="toggleAddCafeBtn">+ 장소 추가</button>
+        <div class="omap-legend" id="outingTypeFilter" role="tablist" aria-label="지도 및 목록 필터">
+          <button type="button" role="tab" class="otype-btn" data-otype="all" aria-selected="true">전체 <em id="cntAll">0</em></button>
+          <button type="button" role="tab" class="otype-btn cafe" data-otype="cafe" aria-selected="false"><span class="pin-dot cafe"></span>카페 <em id="cntCafe">0</em></button>
+          <button type="button" role="tab" class="otype-btn event" data-otype="event" aria-selected="false"><span class="pin-dot event"></span>행사 <em id="cntEvent">0</em></button>
         </div>
       </div>
 
-      <div class="ofilter-bar">
-        <div class="radrow" id="radiusChips" role="group" aria-label="카페 검색 반경">
-          <span class="radlbl">반경</span>
-          <button type="button" class="regchip" data-rad="1" aria-pressed="false">1km</button>
-          <button type="button" class="regchip" data-rad="3" aria-pressed="true">3km</button>
-          <button type="button" class="regchip" data-rad="5" aria-pressed="false">5km</button>
-          <button type="button" class="regchip" data-rad="10" aria-pressed="false">10km</button>
-        </div>
-        <div class="radrow" id="cafeAmenityFilter" role="group" aria-label="편의시설 필터">
-          <span class="radlbl">편의</span>
+      <div class="mapwrap outing-map" id="cafeMap"></div>
+
+      <div class="omap-foot">
+        <div class="radrow" id="cafeAmenityFilter" role="group" aria-label="카페 편의시설 필터">
+          <span class="radlbl">카페 편의</span>
           <button type="button" class="regchip" data-amf="all" aria-pressed="true">전체</button>
           <button type="button" class="regchip" data-amf="chair" aria-pressed="false">아기의자</button>
           <button type="button" class="regchip" data-amf="nurse" aria-pressed="false">수유실</button>
           <button type="button" class="regchip" data-amf="diaper" aria-pressed="false">기갈대</button>
         </div>
+        <button type="button" class="btn sm" id="toggleAddCafeBtn">+ 카페 직접 추가</button>
       </div>
-
-      <div class="mapwrap outing-map" id="cafeMap"></div>
 
       <form class="cafeform outing-addform" id="addCafeForm" hidden>
         <div class="oaf-title">새 아기동반 장소 추가</div>
@@ -1748,30 +1801,34 @@ body{ background:var(--bg); color:var(--ink); }
         <label class="sfield" style="grid-column:1/-1"><span class="sflbl">한 줄 팁</span><input class="field" id="cfNoteIn" placeholder="예: 유모차 진입이 편하고 주차가 넉넉해요" maxlength="60"></label>
         <button type="submit" class="btn pri sm" style="grid-column:1/-1;min-height:44px">장소 저장하기</button>
       </form>
-
-      <ul class="cafelist" id="cafeList"></ul>
     </section>
 
-    <!-- 우리 동네 맞춤 행사 섹션 -->
-    <section class="cardsec outing-sec outing-event" aria-labelledby="evH">
-      <div class="osec-head">
-        <div>
-          <h2 id="evH"><span id="evRegLabel">화성 동탄</span> 맞춤 행사 <span class="badge" id="evAgeBadge">월령 맞춤</span></h2>
-          <p class="sub">오늘 참여할 수 있는 아기·가족 행사를 가까운 순으로 정리했어요.</p>
+    <!-- 우측(모바일 하단): 행사 + 카페 통합 목록 -->
+    <div class="outing-lists-col">
+      <section class="cardsec outing-sec outing-event" id="outingEventSec" aria-labelledby="evH">
+        <div class="osec-head">
+          <div>
+            <h2 id="evH"><span class="pin-dot event" style="margin-right:6px"></span><span id="evRegLabel">화성 동탄</span> 맞춤 행사</h2>
+            <p class="sub">오늘 참여 가능한 아기·가족 행사를 거리순으로 모았어요.</p>
+          </div>
+          <button type="button" class="btn sm" id="searchEventsBtn">행사만 찾기</button>
         </div>
-        <button type="button" class="btn pri sm" id="searchEventsBtn">주변 행사 찾기</button>
-      </div>
-      <div class="radrow" id="eventRadiusChips" role="group" aria-label="행사 검색 반경">
-        <span class="radlbl">반경</span>
-        <button type="button" class="regchip" data-evrad="5" aria-pressed="false">5km</button>
-        <button type="button" class="regchip" data-evrad="10" aria-pressed="true">10km</button>
-        <button type="button" class="regchip" data-evrad="20" aria-pressed="false">20km</button>
-        <button type="button" class="regchip" data-evrad="30" aria-pressed="false">30km</button>
-      </div>
-      <ul class="evlist" id="eventList">
-        <li class="evitem"><p class="outing-empty">아직 불러온 행사가 없어요. 위 <strong>주변 행사 찾기</strong>를 누르면 지금 갈 수 있는 가족 행사를 찾아드려요.</p></li>
-      </ul>
-    </section>
+        <ul class="evlist" id="eventList">
+          <li class="evitem"><p class="outing-empty">상단 <strong>주변 나들이 한 번에 찾기</strong>를 누르면 이 동네 행사와 카페를 함께 불러와요.</p></li>
+        </ul>
+      </section>
+
+      <section class="cardsec outing-sec outing-cafe" id="outingCafeSec" aria-labelledby="cafeListH">
+        <div class="osec-head">
+          <div>
+            <h2 id="cafeListH"><span class="pin-dot cafe" style="margin-right:6px"></span>아기동반 카페 목록</h2>
+            <p class="sub">아기의자·수유실·기갈대 버튼을 눌러 정보를 함께 업데이트해요.</p>
+          </div>
+          <button type="button" class="btn sm" id="searchCafesBtn">카페만 찾기</button>
+        </div>
+        <ul class="cafelist" id="cafeList"></ul>
+      </section>
+    </div>
   </div>
 </div><!-- /pane-outing -->
 
@@ -5347,8 +5404,8 @@ body{ background:var(--bg); color:var(--ink); }
   let naverInfoWin = null;
   let myLocMarker = null;
   let naverRadCircle = null;
-  let cafeRadiusKm = 3;
-  let eventRadiusKm = 10;
+  let cafeRadiusKm = 5;
+  let eventRadiusKm = 5;
   let communityCafes = [];
   let communityEvents = [];
 
@@ -5428,36 +5485,90 @@ body{ background:var(--bg); color:var(--ink); }
       map: cafeMapInst,
       center: new window.naver.maps.LatLng(activeCenter[0], activeCenter[1]),
       radius: cafeRadiusKm * 1000,
-      strokeColor: '#5163D4',
-      strokeOpacity: 0.45,
+      strokeColor: '#1B243B',
+      strokeOpacity: 0.35,
       strokeWeight: 1.5,
-      fillColor: '#5163D4',
-      fillOpacity: 0.07
+      fillColor: '#4355B9',
+      fillOpacity: 0.06
     });
+
+    const filterMode = (document.getElementById('outingGrid')?.getAttribute('data-filter')) || 'all';
     const bounds = new window.naver.maps.LatLngBounds();
     let hasPin = false;
-    communityCafes.forEach(c => {
-      const lat = Number(c.lat), lng = Number(c.lng);
-      if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
-      const pos = new window.naver.maps.LatLng(lat, lng);
-      const m = new window.naver.maps.Marker({ position: pos, map: cafeMapInst, title: c.name });
-      const fac = `🪑${c.highchair || '?'} · 🤱${c.nursing_room || '?'} · 🧷${c.changing_table || '?'}`;
-      window.naver.maps.Event.addListener(m, 'click', () => {
-        naverInfoWin.setContent(`<div style="padding:8px 10px;font-size:12.5px;line-height:1.45;color:#1E2830"><b>☕ ${esc(c.name)}</b><br>${fac}${splitCafeNote(c.note).text ? '<br><span style="color:#5D6C75">' + esc(splitCafeNote(c.note).text) + '</span>' : ''}</div>`);
-        naverInfoWin.open(cafeMapInst, m);
+
+    const makePinHtml = (kind, label) => {
+      const isCafe = kind === 'cafe';
+      const bg = isCafe ? '#D95D4E' : '#1B243B';
+      const icon = isCafe
+        ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>'
+        : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="16" x2="16" y1="2" y2="6"/></svg>';
+      return `<div style="display:inline-flex;align-items:center;gap:4px;background:${bg};color:#fff;padding:4px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.22);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer">${icon}<span>${esc(label.slice(0,10))}</span></div>`;
+    };
+
+    if (filterMode === 'all' || filterMode === 'cafe') {
+      communityCafes.forEach(c => {
+        const lat = Number(c.lat), lng = Number(c.lng);
+        if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
+        const pos = new window.naver.maps.LatLng(lat, lng);
+        const m = new window.naver.maps.Marker({
+          position: pos,
+          map: cafeMapInst,
+          title: c.name,
+          icon: { content: makePinHtml('cafe', c.name), anchor: new window.naver.maps.Point(24, 14) }
+        });
+        const fac = `아기의자 ${facDisp(c.highchair)} · 수유실 ${facDisp(c.nursing_room)} · 기갈대 ${facDisp(c.changing_table)}`;
+        window.naver.maps.Event.addListener(m, 'click', () => {
+          naverInfoWin.setContent(`<div style="padding:10px 12px;font-size:12.5px;line-height:1.5;color:#1B243B;max-width:230px"><b style="color:#B84234">[카페] ${esc(c.name)}</b><br>${fac}${splitCafeNote(c.note).text ? '<br><span style="color:#5A647B">' + esc(splitCafeNote(c.note).text) + '</span>' : ''}</div>`);
+          naverInfoWin.open(cafeMapInst, m);
+          const card = document.querySelector(`[data-focuscafe="${c.id}"]`)?.closest('li');
+          if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); card.classList.add('pin-flash'); setTimeout(() => card.classList.remove('pin-flash'), 1200); }
+        });
+        naverMarkers.push(m);
+        bounds.extend(pos);
+        hasPin = true;
       });
-      naverMarkers.push(m);
-      bounds.extend(pos);
-      hasPin = true;
-    });
+    }
+
+    if (filterMode === 'all' || filterMode === 'event') {
+      communityEvents.forEach(ev => {
+        const lat = Number(ev.lat), lng = Number(ev.lng);
+        if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
+        const pos = new window.naver.maps.LatLng(lat, lng);
+        const m = new window.naver.maps.Marker({
+          position: pos,
+          map: cafeMapInst,
+          title: ev.title,
+          icon: { content: makePinHtml('event', ev.title), anchor: new window.naver.maps.Point(24, 14) }
+        });
+        window.naver.maps.Event.addListener(m, 'click', () => {
+          naverInfoWin.setContent(`<div style="padding:10px 12px;font-size:12.5px;line-height:1.5;color:#1B243B;max-width:230px"><b style="color:#1B243B">[행사] ${esc(ev.title)}</b>${ev.date_label ? '<br>' + esc(ev.date_label) : ''}${ev.place ? '<br><span style="color:#5A647B">' + esc(ev.place) + '</span>' : ''}</div>`);
+          naverInfoWin.open(cafeMapInst, m);
+          const card = document.querySelector(`[data-focusev="${ev.id}"]`)?.closest('li');
+          if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); card.classList.add('pin-flash'); setTimeout(() => card.classList.remove('pin-flash'), 1200); }
+        });
+        naverMarkers.push(m);
+        bounds.extend(pos);
+        hasPin = true;
+      });
+    }
+
+    // Update map filter counters
+    const cAll = document.getElementById('cntAll');
+    const cCafe = document.getElementById('cntCafe');
+    const cEv = document.getElementById('cntEvent');
+    if (cCafe) cCafe.textContent = String(communityCafes.length);
+    if (cEv) cEv.textContent = String(communityEvents.length);
+    if (cAll) cAll.textContent = String(communityCafes.length + communityEvents.length);
+
     if (hasPin && naverMarkers.length > 1) {
-      try { cafeMapInst.fitBounds(bounds, { top: 30, right: 30, bottom: 30, left: 30 }); } catch (e) {}
+      try { cafeMapInst.fitBounds(bounds, { top: 36, right: 36, bottom: 36, left: 36 }); } catch (e) {}
     } else if (hasPin) {
       cafeMapInst.setCenter(naverMarkers[0].getPosition());
     } else {
       cafeMapInst.setCenter(new window.naver.maps.LatLng(activeCenter[0], activeCenter[1]));
     }
   }
+  window.refreshOutingMap = renderCafeMarkers;
 
   function cleanAddressCandidates(raw, regionHint) {
     const out = [];
@@ -5643,7 +5754,7 @@ body{ background:var(--bg); color:var(--ink); }
             <span>${ev.age_fit ? `<span class="agefit">👶 ${esc(ev.age_fit)}</span>` : ''}</span>
             ${ev._dist !== null && ev._dist !== undefined ? `<span class="distpill">📍 ${fmtDist(ev._dist)}</span>` : ''}
           </div>
-          <b>🎪 ${esc(ev.title)}</b>
+          <button type="button" class="linkbtn" data-focusev="${ev.id}" style="font-size:14.5px;font-weight:800;color:var(--ink);padding:0;text-align:left">${esc(ev.title)}</button>
           <p>${ev.date_label ? '📅 ' + esc(ev.date_label) : ''}${ev.place ? ' · 📍 ' + esc(ev.place) : ''}</p>
           ${ev.summary ? `<p>${esc(ev.summary)}</p>` : ''}
           <div class="evlinks" style="justify-content:space-between">
@@ -5683,6 +5794,7 @@ body{ background:var(--bg); color:var(--ink); }
         if (!error && Array.isArray(data)) {
           communityEvents = filterAndSortEvents(data);
           renderEventList();
+          renderCafeMarkers();
           return;
         }
       } catch (e) {}
@@ -5692,6 +5804,7 @@ body{ background:var(--bg); color:var(--ink); }
       communityEvents = filterAndSortEvents(allLocal);
     } catch (e) { communityEvents = []; }
     renderEventList();
+    renderCafeMarkers();
   }
 
   async function upsertCommunityEvent(ev) {
@@ -5981,7 +6094,7 @@ body{ background:var(--bg); color:var(--ink); }
     if (!btn) return;
     setRegion(btn.getAttribute('data-reg'));
   });
-  document.getElementById('eventRadiusChips').addEventListener('click', e => {
+  document.getElementById('eventRadiusChips')?.addEventListener('click', e => {
     const btn = e.target.closest('[data-evrad]');
     if (!btn) return;
     eventRadiusKm = Number(btn.getAttribute('data-evrad')) || 10;
@@ -6022,7 +6135,15 @@ body{ background:var(--bg); color:var(--ink); }
     showToast(`"${target.title}" 행사를 삭제했어요`);
   });
 
-  document.getElementById('radiusChips').addEventListener('click', e => {
+  window.addEventListener('haruagi:setRadius', (ev) => {
+    const km = ev.detail && ev.detail.km;
+    if (!km) return;
+    cafeRadiusKm = km;
+    eventRadiusKm = km;
+    loadCommunityEvents();
+    loadCommunityCafes();
+  });
+  document.getElementById('radiusChips')?.addEventListener('click', e => {
     const btn = e.target.closest('[data-rad]');
     if (!btn) return;
     cafeRadiusKm = Number(btn.getAttribute('data-rad')) || 3;
@@ -6207,7 +6328,18 @@ body{ background:var(--bg); color:var(--ink); }
   });
 
   document.getElementById('cafeList').addEventListener('click', async e => {
-    const focusBtn = e.target.closest('[data-focuscafe]');
+    document.getElementById('eventList')?.addEventListener('click', e => {
+    const fBtn = e.target.closest('[data-focusev]');
+    if (fBtn && cafeMapInst && window.naver && window.naver.maps) {
+      const id = fBtn.getAttribute('data-focusev');
+      const ev = communityEvents.find(x => x.id === id);
+      if (ev && ev.lat && ev.lng) {
+        cafeMapInst.panTo(new window.naver.maps.LatLng(Number(ev.lat), Number(ev.lng)));
+        document.getElementById('cafeMap')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  });
+  const focusBtn = e.target.closest('[data-focuscafe]');
     if (focusBtn) {
       const cid = focusBtn.getAttribute('data-focuscafe');
       const idx = communityCafes.findIndex(c => c.id === cid);
@@ -6488,32 +6620,80 @@ body{ background:var(--bg); color:var(--ink); }
 
 
 <script>
-/* HaruAgi 2.2 — Outing Segmented View + Cafe Amenity Filter */
+/* HaruAgi 3.0 — Unified Outing Map, Type Filter & Parallel Search Controller */
 (() => {
-  const seg = document.getElementById('outingSeg');
   const grid = document.getElementById('outingGrid');
-  if (seg && grid) {
-    seg.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-oseg]');
+  const typeFilter = document.getElementById('outingTypeFilter');
+  if (typeFilter && grid) {
+    typeFilter.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-otype]');
       if (!btn) return;
-      const view = btn.getAttribute('data-oseg');
-      grid.setAttribute('data-view', view);
-      try { localStorage.setItem('haruagi_outing_view', view); } catch (e) {}
-      seg.querySelectorAll('[data-oseg]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
-      if (view === 'cafe') {
-        setTimeout(() => window.dispatchEvent(new Event('resize')), 80);
-      }
+      const mode = btn.getAttribute('data-otype');
+      grid.setAttribute('data-filter', mode);
+      typeFilter.querySelectorAll('[data-otype]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+      if (typeof window.refreshOutingMap === 'function') window.refreshOutingMap();
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
     });
-    try {
-      const sv = localStorage.getItem('haruagi_outing_view');
-      if (sv === 'cafe' || sv === 'event') {
-        grid.setAttribute('data-view', sv);
-        seg.querySelectorAll('[data-oseg]').forEach(b => b.setAttribute('aria-selected', String(b.getAttribute('data-oseg') === sv)));
-      }
-    } catch (e) {}
   }
 
-  // Cafe amenity quick filter (아기의자 / 수유실 / 기갈대)
+  // Unified Radius Chips -> sync both Cafe & Event radius and reload!
+  const uRad = document.getElementById('unifiedRadiusChips');
+  if (uRad) {
+    uRad.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-urad]');
+      if (!btn) return;
+      const km = Number(btn.getAttribute('data-urad')) || 5;
+      uRad.querySelectorAll('[data-urad]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      // Trigger existing radius handlers cleanly via custom event or direct state update
+      window.dispatchEvent(new CustomEvent('haruagi:setRadius', { detail: { km } }));
+    });
+  }
+
+  // One-Click Parallel Search ("주변 나들이 한 번에 찾기")
+  const allBtn = document.getElementById('searchAllOutingBtn');
+  const statusEl = document.getElementById('outingSearchStatus');
+  if (allBtn) {
+    allBtn.addEventListener('click', async () => {
+      const cafeBtn = document.getElementById('searchCafesBtn');
+      const evBtn = document.getElementById('searchEventsBtn');
+      const k = typeof getUserGeminiKey === 'function' ? getUserGeminiKey() : '';
+      if (!k) {
+        if (typeof showToast === 'function') showToast('먼저 무료 Gemini API 키를 설정해 주세요!');
+        document.getElementById('openAiKeyBtn')?.click();
+        return;
+      }
+      allBtn.disabled = true;
+      const origHtml = allBtn.innerHTML;
+      allBtn.innerHTML = '<span>카페 · 행사 동시 검색 중…</span>';
+      if (statusEl) {
+        statusEl.hidden = false;
+        statusEl.className = 'outing-search-status';
+        statusEl.textContent = '주변 아기동반 카페와 맞춤 행사를 병렬로 찾고 있어요…';
+      }
+      const runCafe = () => new Promise(res => {
+        if (!cafeBtn) return res('skip');
+        cafeBtn.click();
+        const t = setInterval(() => { if (!cafeBtn.disabled) { clearInterval(t); res('done'); } }, 250);
+        setTimeout(() => { clearInterval(t); res('timeout'); }, 25000);
+      });
+      const runEv = () => new Promise(res => {
+        if (!evBtn) return res('skip');
+        evBtn.click();
+        const t = setInterval(() => { if (!evBtn.disabled) { clearInterval(t); res('done'); } }, 250);
+        setTimeout(() => { clearInterval(t); res('timeout'); }, 25000);
+      });
+      await Promise.allSettled([runCafe(), runEv()]);
+      allBtn.disabled = false;
+      allBtn.innerHTML = origHtml;
+      if (statusEl) {
+        statusEl.className = 'outing-search-status ok';
+        statusEl.textContent = '주변 카페와 행사 검색을 마쳤어요! 지도 핀을 눌러 위치를 확인해 보세요.';
+      }
+      if (typeof window.refreshOutingMap === 'function') window.refreshOutingMap();
+    });
+  }
+
+  // Amenity quick filter
   const amf = document.getElementById('cafeAmenityFilter');
   if (amf) {
     let activeAmf = 'all';
