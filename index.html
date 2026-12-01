@@ -171,7 +171,7 @@ details.set[open] summary::after{content:"－"}
   padding:8px 10px;font-size:14.5px;color:var(--ink);min-width:0;width:100%;min-height:42px;
 }
 
-/* 이한이 수유 · 이유식 · 침독 원탭 트래커 */
+/* 아기 수유 · 이유식 · 침독 원탭 트래커 */
 .sincebar{
   display:grid;grid-template-columns:1fr 1fr;gap:8px;
 }
@@ -934,10 +934,25 @@ body{ background:var(--bg); color:var(--ink); }
   font-size:inherit; letter-spacing:-.025em;
 }
 .brand-mark{
+  position:relative; overflow:hidden;
   width:40px; height:40px; flex:none; display:inline-flex;
-  border-radius:12px; box-shadow:0 4px 12px rgba(27,36,59,.14);
+  border-radius:12px; box-shadow:0 4px 12px rgba(217,93,78,.18);
+  transition:box-shadow .28s ease;
 }
-.brand-mark svg{ width:40px; height:40px; display:block; }
+.brand-mark svg{
+  position:absolute; inset:0; width:100%; height:100%; display:block;
+  transition:opacity .28s ease, transform .34s cubic-bezier(.22,1,.36,1);
+}
+.brand-mark .logo-sun{ opacity:1; transform:scale(1) rotate(0deg); }
+.brand-mark .logo-moon{ opacity:0; transform:scale(.76) rotate(-24deg); pointer-events:none; }
+:root[data-theme="dark"] .brand-mark{ box-shadow:0 4px 14px rgba(0,0,0,.36); }
+:root[data-theme="dark"] .brand-mark .logo-sun{ opacity:0; transform:scale(.76) rotate(24deg); pointer-events:none; }
+:root[data-theme="dark"] .brand-mark .logo-moon{ opacity:1; transform:scale(1) rotate(0deg); }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .brand-mark{ box-shadow:0 4px 14px rgba(0,0,0,.36); }
+  :root:not([data-theme="light"]) .brand-mark .logo-sun{ opacity:0; transform:scale(.76) rotate(24deg); pointer-events:none; }
+  :root:not([data-theme="light"]) .brand-mark .logo-moon{ opacity:1; transform:scale(1) rotate(0deg); }
+}
 .brand-copy{ display:flex; flex-direction:column; gap:1px; min-width:0; }
 .brand-name{
   font-size:21px; font-weight:900; line-height:1.15; color:var(--ink); letter-spacing:-.03em;
@@ -1608,10 +1623,18 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     <div class="topbar-row">
       <h1 class="ttl haru-brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="12" fill="var(--navy)"/>
+          <svg class="logo-sun" viewBox="0 0 40 40" fill="none">
+            <rect x="0.5" y="0.5" width="39" height="39" rx="11.5" fill="#FFF2EC" stroke="#F3CFC4"/>
+            <circle cx="20" cy="20" r="6.4" fill="#D95D4E"/>
+            <circle cx="17.8" cy="17.8" r="1.5" fill="#FFF2EC" opacity=".55"/>
+            <g stroke="#D95D4E" stroke-width="2.3" stroke-linecap="round">
+              <path d="M20 7.6v2.8M20 29.6v2.8M7.6 20h2.8M29.6 20h2.8M11.2 11.2l2 2M26.8 26.8l2 2M28.8 11.2l-2 2M13.2 26.8l-2 2"/>
+            </g>
+          </svg>
+          <svg class="logo-moon" viewBox="0 0 40 40" fill="none">
+            <rect x="0.5" y="0.5" width="39" height="39" rx="11.5" fill="#1B243B" stroke="#2D3A59"/>
             <path d="M23.5 11.5a9.5 9.5 0 1 0 6.5 16.5 7.5 7.5 0 1 1-6.5-16.5Z" fill="#F6F7FB"/>
-            <circle cx="27.5" cy="14" r="3.2" fill="var(--brand)"/>
+            <circle cx="27.5" cy="14" r="3.2" fill="#E36E60"/>
           </svg>
         </span>
         <span class="brand-copy">
@@ -1673,10 +1696,10 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     </div>
   </section>
 
-  <!-- ✨ AI 한 줄 기록 (Gemini Edge Function + 음성 입력 + 로컬 빠른 인식) -->
+  <!-- ✨ AI 한 줄 기록 (개인 Gemini 키 + 음성 입력 + 로컬 빠른 인식) -->
   <div class="log-grid">
 
-  <!-- 이한이 맞춤: 수유량 · 이유식 · 침독 케어 유연 트래커 -->
+  <!-- 아기 맞춤: 수유량 · 이유식 · 침독 케어 유연 트래커 -->
   <section class="feedcard" id="feedCard" aria-labelledby="feedH">
     <div class="feedhead">
       <h2 id="feedH">오늘 수유 · 이유식</h2>
@@ -1859,7 +1882,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
         <span class="os-pin" aria-hidden="true">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
         </span>
-        <input class="os-in" id="regionIn" placeholder="동네나 역 이름 입력 (예: 화성 동탄, 판교역)" maxlength="40" value="화성 동탄" aria-label="동네 또는 주소 입력">
+        <input class="os-in" id="regionIn" placeholder="동네나 역 이름 입력 (예: 서울 잠실, 판교역)" maxlength="40" value="서울 잠실" aria-label="동네 또는 주소 입력">
         <button type="button" class="os-gps" id="useMyLocBtn" title="현재 GPS 위치로 동네 설정" aria-label="현재 위치로 설정">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
           <span>내 위치</span>
@@ -1874,11 +1897,11 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
 
     <div class="outing-sub-controls">
       <div class="outing-chips-scroll" id="regionChips" role="group" aria-label="자주 찾는 동네">
-        <button type="button" class="regchip" data-reg="화성 동탄" aria-pressed="true">화성 동탄</button>
+        <button type="button" class="regchip" data-reg="서울 잠실" aria-pressed="true">서울 잠실</button>
         <button type="button" class="regchip" data-reg="수원 광교" aria-pressed="false">수원 광교</button>
         <button type="button" class="regchip" data-reg="용인 수지" aria-pressed="false">용인 수지</button>
         <button type="button" class="regchip" data-reg="성남 분당" aria-pressed="false">성남 분당</button>
-        <button type="button" class="regchip" data-reg="서울 잠실" aria-pressed="false">서울 잠실</button>
+        <button type="button" class="regchip" data-reg="경기 판교" aria-pressed="false">경기 판교</button>
         <button type="button" class="regchip" data-reg="인천 송도" aria-pressed="false">인천 송도</button>
       </div>
       <div class="radrow" id="unifiedRadiusChips" role="group" aria-label="통합 검색 반경">
@@ -1898,7 +1921,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     <section class="cardsec outing-map-card" aria-label="통합 나들이 지도">
       <div class="omap-head">
         <div class="omap-title-wrap">
-          <h2><span id="cafeRegLabel">화성 동탄</span> 나들이 지도</h2>
+          <h2><span id="cafeRegLabel">서울 잠실</span> 나들이 지도</h2>
           <span class="badge" id="evAgeBadge">월령 맞춤</span>
         </div>
         <div class="omap-legend" id="outingTypeFilter" role="tablist" aria-label="지도 및 목록 필터">
@@ -1923,8 +1946,8 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
 
       <form class="cafeform outing-addform" id="addCafeForm" hidden>
         <div class="oaf-title">새 아기동반 장소 추가</div>
-        <label class="sfield" style="grid-column:1/-1"><span class="sflbl">장소 이름 (필수)</span><input class="field" id="cfNameIn" placeholder="예: 동탄 호수공원 카페" maxlength="30" required></label>
-        <label class="sfield" style="grid-column:1/-1"><span class="sflbl">위치 · 주소</span><input class="field" id="cfAddrIn" placeholder="예: 동탄 호수공원 앞" maxlength="60"></label>
+        <label class="sfield" style="grid-column:1/-1"><span class="sflbl">장소 이름 (필수)</span><input class="field" id="cfNameIn" placeholder="예: 서울숲 키즈 카페" maxlength="30" required></label>
+        <label class="sfield" style="grid-column:1/-1"><span class="sflbl">위치 · 주소</span><input class="field" id="cfAddrIn" placeholder="예: 서울 성동구 서울숲길" maxlength="60"></label>
         <label class="sfield"><span class="sflbl">아기의자</span><select class="field" id="cfChairIn" aria-label="아기의자"><option value="?">미확인</option><option value="O">있음</option><option value="X">없음</option></select></label>
         <label class="sfield"><span class="sflbl">수유실</span><select class="field" id="cfNurseIn" aria-label="수유실"><option value="?">미확인</option><option value="O">있음</option><option value="X">없음</option></select></label>
         <label class="sfield"><span class="sflbl">기갈대</span><select class="field" id="cfDiaperIn" aria-label="기갈대"><option value="?">미확인</option><option value="O">있음</option><option value="X">없음</option></select></label>
@@ -1938,7 +1961,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       <section class="cardsec outing-sec outing-event" id="outingEventSec" aria-labelledby="evH">
         <div class="osec-head">
           <div>
-            <h2 id="evH"><span class="pin-dot event" style="margin-right:6px"></span><span id="evRegLabel">화성 동탄</span> 맞춤 행사</h2>
+            <h2 id="evH"><span class="pin-dot event" style="margin-right:6px"></span><span id="evRegLabel">서울 잠실</span> 맞춤 행사</h2>
             <p class="sub">오늘 참여 가능한 아기·가족 행사를 거리순으로 모았어요.</p>
           </div>
           <button type="button" class="btn sm" id="searchEventsBtn">행사만 찾기</button>
@@ -2004,7 +2027,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     <summary>아이 이름 · 생년월일 · 시작 시각</summary>
     <div class="setgrid">
       <label for="nameIn">아이 이름
-        <input class="field" id="nameIn" placeholder="예: 이한이" maxlength="10">
+        <input class="field" id="nameIn" placeholder="예: 하준이" maxlength="10">
       </label>
       <label for="birthIn">생년월일
         <input class="field" type="date" id="birthIn">
@@ -2062,7 +2085,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
 <!-- 하단 고정 4탭 네비게이션 -->
 <nav class="bnav" id="bottomNav" aria-label="메인 메뉴">
   <div class="sb-brand" aria-hidden="true">
-    <span class="brand-mark"><svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="12" fill="var(--navy)"/><path d="M23.5 11.5a9.5 9.5 0 1 0 6.5 16.5 7.5 7.5 0 1 1-6.5-16.5Z" fill="#F6F7FB"/><circle cx="27.5" cy="14" r="3.2" fill="var(--brand)"/></svg></span>
+    <span class="brand-mark"><svg class="logo-sun" viewBox="0 0 40 40" fill="none"><rect x="0.5" y="0.5" width="39" height="39" rx="11.5" fill="#FFF2EC" stroke="#F3CFC4"/><circle cx="20" cy="20" r="6.4" fill="#D95D4E"/><circle cx="17.8" cy="17.8" r="1.5" fill="#FFF2EC" opacity=".55"/><g stroke="#D95D4E" stroke-width="2.3" stroke-linecap="round"><path d="M20 7.6v2.8M20 29.6v2.8M7.6 20h2.8M29.6 20h2.8M11.2 11.2l2 2M26.8 26.8l2 2M28.8 11.2l-2 2M13.2 26.8l-2 2"/></g></svg><svg class="logo-moon" viewBox="0 0 40 40" fill="none"><rect x="0.5" y="0.5" width="39" height="39" rx="11.5" fill="#1B243B" stroke="#2D3A59"/><path d="M23.5 11.5a9.5 9.5 0 1 0 6.5 16.5 7.5 7.5 0 1 1-6.5-16.5Z" fill="#F6F7FB"/><circle cx="27.5" cy="14" r="3.2" fill="#E36E60"/></svg></span>
     <div><div class="sb-title">하루아기</div><div class="sb-sub">HaruAgi</div></div>
   </div>
   <div class="bnav-in" role="tablist">
@@ -2200,7 +2223,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     <form id="addKidForm" style="display:flex;flex-direction:column;gap:10px">
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)">
         아이 이름 (또는 애칭)
-        <input class="field" id="newKidNameIn" placeholder="예: 이한이, 서연이" maxlength="10" required>
+        <input class="field" id="newKidNameIn" placeholder="예: 하준이, 서연이" maxlength="10" required>
       </label>
       <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)">
         생년월일 (월령에 맞춰 루틴 단계가 자동 선택돼요)
@@ -2895,7 +2918,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   }
   function calcAgeInfo(birthStr, refKey) {
-    const b = parseKey(birthStr || '2026-04-06');
+    const b = parseKey(birthStr || addDays(todayKey(), -180));
     const r = parseKey(refKey || todayKey());
     const diffDays = Math.max(0, Math.floor((r - b) / 86400000));
     let months = (r.getFullYear() - b.getFullYear()) * 12 + (r.getMonth() - b.getMonth());
@@ -2918,13 +2941,13 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
   }
 
   function makeChild(id, name, birth) {
-    const stg = guessStageFromBirth(birth || '2026-04-01');
+    const stg = guessStageFromBirth(birth || addDays(todayKey(), -180));
     const presetKey = stg === 'm7' ? 'mid_sep' : (stg === 'm9' ? 'late_3' : 'toddler');
     const p = FEED_PRESETS[presetKey];
     return {
       id: id || ('kid_' + Date.now()),
       name: name || '우리 아기',
-      birth: birth || '2026-04-01',
+      birth: birth || addDays(todayKey(), -180),
       stage: stg,
       timesByStage: {
         m7:  { am: '06:00', pm: '12:00' },
@@ -2967,7 +2990,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
   }
 
   function defaultState() {
-    const first = makeChild('kid_1', '우리 아기', '2026-04-01');
+    const first = makeChild('kid_1', '우리 아기', addDays(todayKey(), -180));
     return {
       setupDone: false,
       theme: 'auto',
@@ -3016,7 +3039,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
 
   function curChild() {
     if (!state.children || !state.children.length) {
-      const c = makeChild('kid_1', '우리 아기', '2026-04-01');
+      const c = makeChild('kid_1', '우리 아기', addDays(todayKey(), -180));
       state.children = [c];
       state.activeChildId = c.id;
     }
@@ -3753,7 +3776,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
 
     const nameIn = document.getElementById('nameIn');
     if (document.activeElement !== nameIn) nameIn.value = curChild().name || '';
-    document.getElementById('birthIn').value = curChild().birth || '2026-04-06';
+    document.getElementById('birthIn').value = curChild().birth || '';
     const tm = currentTimes();
     document.getElementById('amIn').value = tm.am;
     document.getElementById('pmIn').value = tm.pm;
@@ -5299,17 +5322,16 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
   window.getUserGeminiKey = getUserGeminiKey;
   function updateAiKeyBtn() {
     const k = getUserGeminiKey();
-    const hasCloud = !!(typeof sbClient !== 'undefined' && sbClient && typeof sbUser !== 'undefined' && sbUser);
     const b = document.getElementById('openAiKeyBtn');
     const dot = document.getElementById('aiConnDot');
     const txt = document.getElementById('aiConnText');
     const fdot = document.getElementById('fabAiDot');
     if (b) b.textContent = k ? 'AI 키 변경' : 'AI 키 설정';
     if (dot && txt) {
-      dot.className = 'ai-dot ' + (k ? 'ok' : (hasCloud ? 'cloud' : 'local'));
-      txt.textContent = k ? 'Gemini AI 연결됨 (개인 키)' : (hasCloud ? '클라우드 AI 연동됨' : '로컬 빠른 인식 (AI 키 미설정)');
+      dot.className = 'ai-dot ' + (k ? 'ok' : 'local');
+      txt.textContent = k ? 'Gemini AI 연결됨 (개인 키)' : '로컬 빠른 인식 (개인 AI 키 미설정)';
     }
-    if (fdot) fdot.className = 'fab-ai-dot ' + (k || hasCloud ? 'ok' : '');
+    if (fdot) fdot.className = 'fab-ai-dot ' + (k ? 'ok' : '');
   }
   async function callUserGemini(apiKey, text) {
     const kid = curChild();
@@ -5377,7 +5399,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
   });
   updateAiKeyBtn();
 
-  // ✨ AI 한 줄 기록 (개인 키 → 가족 전용 Edge Function → 무료 로컬 파서 순으로 자동 동작)
+  // ✨ AI 한 줄 기록 (개인 Gemini 키 → 무료 로컬 파서 순으로 자동 동작)
   document.getElementById('aiForm').addEventListener('submit', async e => {
     e.preventDefault();
     const inp = document.getElementById('aiInput');
@@ -5415,25 +5437,6 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       } catch (err) {
         showToast('개인 Gemini 키 호출에 실패해 빠른 인식으로 처리할게요');
       }
-    }
-
-    if ((!ops || !ops.length) && sbClient && sbUser) {
-      try {
-        const kid = curChild();
-        const { data, error } = await sbClient.functions.invoke('ai-routine', {
-          body: {
-            text,
-            today: viewDate,
-            childName: kid.name,
-            slots: getDaySlots(viewDate).map(s => ({ label: s.label, type: s.type })),
-            routines: ['am', 'pm'].flatMap(sec => (currentRoutines()[sec] || []).map(r => getItemDef(r.id).name))
-          }
-        });
-        if (!error && data && Array.isArray(data.ops) && data.ops.length) {
-          ops = data.ops;
-          usedGemini = true;
-        }
-      } catch (err) { /* fall back to local parser */ }
     }
 
     if (!ops || !ops.length) {
@@ -5618,7 +5621,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
   const LOCAL_CAFES_KEY = 'kid_routine_local_cafes_v1';
   const LOCAL_EVENTS_KEY = 'kid_routine_local_events_v1';
   const SAVED_REGION_KEY = 'kid_routine_region_v1';
-  let activeRegion = (() => { try { return localStorage.getItem(SAVED_REGION_KEY) || '화성 동탄'; } catch (e) { return '화성 동탄'; } })();
+  let activeRegion = (() => { try { return localStorage.getItem(SAVED_REGION_KEY) || '서울 잠실'; } catch (e) { return '화성 동탄'; } })();
   let activeCenter = REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
   let cafeMapInst = null;
   let naverMarkers = [];
@@ -5807,7 +5810,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       .replace(/,/g, ' ')
       .replace(/(지하\s*\d+층|\d+층|B\d+층?|\d+호|[A-Z가-힣]동\s*\d+호)/gi, ' ')
       .replace(/\s+/g, ' ').trim();
-    // 2) 핵심 도로명/지번 패턴 추출 (예: 경기 화성시 동탄대로5길 15)
+    // 2) 핵심 도로명/지번 패턴 추출 (예: 서울 송파구 올림픽로 300)
     const roadMatch = stripped.match(/((?:서울|경기|인천|부산|대구|광주|대전|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주|충청|전라|경상)[^\r\n]*?(?:대로|로|길)\s*\d+(?:-\d+)?)/);
     if (roadMatch) push(roadMatch[1]);
     const lotMatch = stripped.match(/((?:서울|경기|인천|부산|대구|광주|대전|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주|충청|전라|경상)[^\r\n]*?(?:동|읍|면|리|가)\s*\d+(?:-\d+)?)/);
@@ -6472,9 +6475,9 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     try {
       const [cLat, cLng] = activeCenter || [37.2006, 127.0977];
       const prompt = `기준 위치 "${activeRegion}"(위도 ${cLat.toFixed(4)}, 경도 ${cLng.toFixed(4)})에서 **반경 ${cafeRadiusKm}km 이내**의 아기 동반 가능한 분위기 좋은 카페(분좋카) 6곳을 웹 검색으로 찾아 아래 JSON으로만 답하세요.
-중요: address에는 층수·호수·건물명·괄호 설명을 빼고 **순수한 공식 도로명 주소**만 적으세요 (예: "경기도 화성시 동탄대로5길 15"). 행정동 이름에 얽매이지 말고 실제 거리가 ${cafeRadiusKm}km 이내인 인근 인기 분좋카를 모두 포함하세요. 아기의자(highchair), 수유실(nursing_room), 기저귀갈이대(changing_table)는 후기 확인 시 "O", 없음 확인 시 "X", 불확실 시 "?"로 표기하세요.
+중요: address에는 층수·호수·건물명·괄호 설명을 빼고 **순수한 공식 도로명 주소**만 적으세요 (예: "서울특별시 송파구 올림픽로 300"). 행정동 이름에 얽매이지 말고 실제 거리가 ${cafeRadiusKm}km 이내인 인근 인기 분좋카를 모두 포함하세요. 아기의자(highchair), 수유실(nursing_room), 기저귀갈이대(changing_table)는 후기 확인 시 "O", 없음 확인 시 "X", 불확실 시 "?"로 표기하세요.
 관련된 유튜브 쇼츠(youtube.com/shorts/...)나 유튜브 영상(youtube.com/watch?v=...)이 웹 검색에서 실제로 확인되면 youtube_url에 넣고, 없으면 빈 문자열("")로 두세요.
-{"cafes":[{"name":"카페명","address":"경기도 화성시 도로명 번지","highchair":"O|X|?","nursing_room":"O|X|?","changing_table":"O|X|?","note":"아기 동반 포인트 한 줄","youtube_url":"실제 유튜브 영상/쇼츠 URL 또는 빈 문자열"}]}`;
+{"cafes":[{"name":"카페명","address":"시·도 도로명 번지","highchair":"O|X|?","nursing_room":"O|X|?","changing_table":"O|X|?","note":"아기 동반 포인트 한 줄","youtube_url":"실제 유튜브 영상/쇼츠 URL 또는 빈 문자열"}]}`;
       const data = await callUserGeminiSearch(key, prompt);
       const found = Array.isArray(data.cafes) ? data.cafes : [];
       if (!found.length) {
@@ -6539,7 +6542,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
     const base = activeCenter || REGION_CENTERS[activeRegion] || [37.2006, 127.0977];
     const geo = await geocodeAddress(addrInput || `${activeRegion} ${name}`, base, 50);
     if (!geo) {
-      showToast('주소를 지도에서 못 찾았어요. 도로명 주소(예: 화성시 동탄대로 123)로 입력해 주세요');
+      showToast('주소를 지도에서 못 찾았어요. 도로명 주소(예: 서울시 송파구 올림픽로 300)로 입력해 주세요');
       return;
     }
     await upsertCommunityCafe({
@@ -6601,7 +6604,7 @@ body[data-tab="outing"] .ai-fab{ display:none !important; }
       const box = document.createElement('div');
       box.className = 'fixlocbox';
       box.style.cssText = 'display:flex;gap:6px;margin-top:8px;align-items:center';
-      box.innerHTML = `<input class="field" value="${esc(target.address || '')}" placeholder="정확한 도로명 주소 (예: 화성시 동탄대로 123)" style="flex:1;padding:7px 9px;font-size:12.5px"><button type="button" class="btn pri sm" data-savefix="${cid}">저장</button>`;
+      box.innerHTML = `<input class="field" value="${esc(target.address || '')}" placeholder="정확한 도로명 주소 (예: 서울시 송파구 올림픽로 300)" style="flex:1;padding:7px 9px;font-size:12.5px"><button type="button" class="btn pri sm" data-savefix="${cid}">저장</button>`;
       li.appendChild(box);
       const inp = box.querySelector('input');
       if (inp) inp.focus();
